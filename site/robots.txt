@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://blackmetaltech.github.io/gigawatt/sitemap.xml
