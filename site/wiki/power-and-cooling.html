@@ -15,16 +15,21 @@
 <meta name="theme-color" content="#050912">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/ChakraPetch-Bold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="../style.css">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="../base.css">
 <link rel="stylesheet" href="wiki.css">
 </head>
 <body class="wiki">
 <a class="skip" href="#main">Skip to content</a>
-<header class="nav">
-  <a class="logo" href="../" aria-label="GIGAWATT home">⚡ GIGAWATT</a>
+<header class="nav always">
+  <a class="logo" href="../" aria-label="GIGAWATT home"><i></i>GIGAWATT</a>
   <nav aria-label="Primary">
-    <a href="index.html">Wiki</a>
-    <a href="https://github.com/blackmetaltech/gigawatt/discussions">Community</a>
+    <button class="menubtn" type="button" id="menubtn" aria-expanded="false" aria-controls="navlinks">Menu</button>
+    <div class="links" id="navlinks">
+      <a href="../">Home</a>
+      <a href="index.html">Wiki</a>
+      <a href="https://github.com/blackmetaltech/gigawatt/discussions">Community</a>
+    </div>
     <a href="../#download" class="btn mini go">Download</a>
   </nav>
 </header>
@@ -33,9 +38,10 @@
     <label class="sr" for="q">Search the wiki</label>
     <input id="q" type="search" placeholder="Search the wiki…" autocomplete="off">
     <ul id="results" class="results" hidden></ul>
-    <ul class="pages"><li><a href="index.html">GIGAWATT Player Wiki</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="first-hour.html">Your first hour</a></li><li><a href="power-and-cooling.html" aria-current="page">Power and cooling</a></li><li><a href="servers-and-racks.html">Servers and racks</a></li><li><a href="networking-and-clusters.html">Networking and clusters</a></li><li><a href="customers-and-contracts.html">Customers and contracts</a></li><li><a href="money-and-operations.html">Money and operations</a></li><li><a href="energy-and-spot.html">Energy and the spot market</a></li><li><a href="hardware-roadmap.html">Hardware roadmap</a></li><li><a href="incidents-and-resilience.html">Incidents and resilience</a></li><li><a href="strategy-tips.html">Strategy tips</a></li><li><a href="see-it-in-action.html">See it in action</a></li><li><a href="make-it-yours.html">Make it yours</a></li><li><a href="performance-and-settings.html">Performance and settings</a></li><li><a href="faq.html">FAQ</a></li><li><a href="glossary.html">Glossary</a></li></ul>
+    <nav aria-label="Pages"><ul class="pages"><li><a href="index.html">GIGAWATT Player Wiki</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="first-hour.html">Your first hour</a></li><li><a href="power-and-cooling.html" aria-current="page">Power and cooling</a></li><li><a href="servers-and-racks.html">Servers and racks</a></li><li><a href="networking-and-clusters.html">Networking and clusters</a></li><li><a href="customers-and-contracts.html">Customers and contracts</a></li><li><a href="money-and-operations.html">Money and operations</a></li><li><a href="energy-and-spot.html">Energy and the spot market</a></li><li><a href="hardware-roadmap.html">Hardware roadmap</a></li><li><a href="incidents-and-resilience.html">Incidents and resilience</a></li><li><a href="strategy-tips.html">Strategy tips</a></li><li><a href="see-it-in-action.html">See it in action</a></li><li><a href="make-it-yours.html">Make it yours</a></li><li><a href="performance-and-settings.html">Performance and settings</a></li><li><a href="faq.html">FAQ</a></li><li><a href="glossary.html">Glossary</a></li></ul></nav>
   </aside>
   <main id="main" class="doc">
+    <p class="kicker">Player wiki</p>
     <h1>Power and cooling</h1>
     <p class="lede2">Transformers, UPS and generators, PUE, CRAH, RDHx, direct-to-chip liquid and chillers — and why heat, not floor space, is what limits your hall.</p>
     <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#transformer-switchgear-the-power-feed">Transformer / switchgear — the power feed</a></li><li><a href="#ups-batteries-and-generators">UPS, batteries and generators</a></li><li><a href="#pue-the-number-on-your-bill">PUE — the number on your bill</a></li><li><a href="#the-cooling-ladder">The cooling ladder</a></li><li><a href="#chillers-and-cooling-towers">Chillers and cooling towers</a></li><li><a href="#reading-the-screen">Reading the screen</a></li></ul></nav>
@@ -54,8 +60,8 @@
 <p>Air cannot carry away 40+ kW from one rack. GB200 NVL72 racks (~120 kW) are liquid-only: they need a DLC hall, CDUs, and a floor planned for the loop — the same rack format continues with later generations.</p>
 <h2 id="chillers-and-cooling-towers">Chillers and cooling towers</h2>
 <p>CRAHs and CDUs don't destroy heat, they move it. Past a certain heat load — or in any liquid-cooled hall — you need a central plant: a chiller makes cold water, and a cooling tower or dry cooler throws the heat to outside air. Chiller trips are a real incident (see <a href="incidents-and-resilience.html">Incidents and resilience</a>); N+1 chillers with automatic switchover keep the water cold while one unit is repaired.</p>
-<figure><img loading="lazy" src="img/thermal.webp" alt="Thermal view"><figcaption>Press T: the thermal view shows where your heat actually is.</figcaption></figure>
-<figure><img loading="lazy" src="img/campus-rdhx.webp" alt="Rear-door heat exchangers"><figcaption>An RDHx hall — water coils on the rack doors stretch air cooling to denser racks.</figcaption></figure>
+<figure><img loading="lazy" src="img/thermal.webp" width="1600" height="856" alt="Thermal view"><figcaption>Press T: the thermal view shows where your heat actually is.</figcaption></figure>
+<figure><img loading="lazy" src="img/campus-rdhx.webp" width="1600" height="856" alt="Rear-door heat exchangers"><figcaption>An RDHx hall — water coils on the rack doors stretch air cooling to denser racks.</figcaption></figure>
 <h2 id="reading-the-screen">Reading the screen</h2>
 <ul><li>The <strong>gauges</strong> turn red when you exceed feed or cooling; the ≥80% zone is your cue to expand</li><li><strong>Hall checks</strong> lists validation issues for the selected hall</li><li><strong>Floor space</strong> is bought in blocks with a commissioning delay — but space is rarely your real limit</li><li>The <strong>Codex → Datacenter 101</strong> view gives a live &quot;do I need this right now?&quot; verdict for every concept on this page, with a <em>Show me where</em> jump</li></ul>
 <p>Related: <a href="servers-and-racks.html">Servers and racks</a> for rack density, <a href="energy-and-spot.html">Energy and the spot market</a> for what power costs.</p>
