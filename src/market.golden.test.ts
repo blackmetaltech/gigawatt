@@ -1,11 +1,11 @@
 import { it } from 'vitest';
-import { writeFileSync } from 'node:fs';
 import { mulberry32 } from './sim/rng';
 import { generateContracts } from './sim/market';
 import type { GameState } from './types';
+import { checkGoldenFile } from './goldenFile';
 
-// Regenerates golden contract vectors that the Godot port (godot/game/market.gd) must reproduce.
-it('export market golden', () => {
+// Golden contract vectors. Compared with the committed file on a normal run; WRITE_GOLDEN=1 rewrites it.
+it('market golden vectors are unchanged (regenerate with WRITE_GOLDEN=1)', () => {
   const state: GameState = {
     month: 0,
     seed: 7,
@@ -36,5 +36,5 @@ it('export market golden', () => {
   for (const [month, seed] of [[11, 23], [24, 42], [48, 36], [80, 28]] as const) {
     cases.push({ month, seed, contracts: generateContracts(state, month, mulberry32(seed)) });
   }
-  writeFileSync('godot/tests/market_golden.json', JSON.stringify({ state, cases }, null, 1));
+  checkGoldenFile('godot/tests/market_golden.json', JSON.stringify({ state, cases }, null, 1));
 });

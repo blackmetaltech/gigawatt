@@ -30,5 +30,6 @@
 ## Testing layers
 1. `vitest` unit/integration tests per rule module and per engine domain.
 2. `trajectory.golden.test.ts`: bit-exact full games (regenerate with `GOLDEN_UPDATE=1` only for intended rule changes).
+   A test run never writes into the repository: `godot/data/*.json` and `godot/tests/*_golden.json` are compared with the committed files (`WRITE_GOLDEN=1` rewrites them), and a missing trajectory file fails instead of being created.
 3. `src/playtest`: strategy personas + invariants + report (see README). New mechanics should be exercised by at least one persona.
 4. `GW_SMOKE` (Godot, headless): every screen builds, optionally across years of autoplay. Runs in CI.
