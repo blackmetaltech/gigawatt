@@ -8177,6 +8177,19 @@ function contractRevenue(ac, opts) {
   const penalty = Math.min(rawPenalty, gross * 0.25);
   return { grossUSD: gross, billableUSD: billable, penaltyUSD: penalty, netUSD: billable - penalty, slaMet };
 }
+const HALL_SHELL_USD = 2e6;
+const HALL_SLOT_USD = 25e4;
+const FLOOR_UNIT_SLOTS = 10;
+const FLOOR_UNIT_COST = HALL_SLOT_USD * FLOOR_UNIT_SLOTS;
+const floorCommissionMonths = (units) => 2 + Math.ceil(units / 5);
+function propertyValue(g) {
+  let v2 = 0;
+  for (const hall of g.halls) {
+    v2 += HALL_SHELL_USD + HALL_SLOT_USD * hall.rackSlots;
+    for (const e of hall.expansions ?? []) v2 += e.units * FLOOR_UNIT_COST;
+  }
+  return v2;
+}
 const clamp$5 = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const ACCELERATORS = ALL_ITEMS.filter((i) => i.kind === "accelerator");
 const rackAgeMonths = (rack, month) => Math.max(0, month - (rack.installedMonth ?? rack.readyMonth - 2));
@@ -8213,7 +8226,7 @@ const rackResidualUSD = (g, rack) => {
   return design ? rackBomValue(g, design) * residualFactor(g, rack) : 0;
 };
 function assetValue(g) {
-  let v2 = 0;
+  let v2 = propertyValue(g);
   for (const [id, n] of Object.entries(g.inventory)) v2 += 0.8 * (getItem(id)?.priceUSD ?? 0) * n;
   for (const [id, n] of Object.entries(g.spareStock ?? {})) v2 += 0.8 * (getItem(id)?.priceUSD ?? 0) * n;
   for (const o2 of g.orders) v2 += 0.9 * o2.unitPrice * o2.qty;
@@ -9217,9 +9230,6 @@ const reserve = (g, designId, n) => {
   g.rackReserve = { ...g.rackReserve ?? {}, [designId]: Math.max(0, (g.rackReserve?.[designId] ?? 0) + n) };
   if (!g.rackReserve[designId]) delete g.rackReserve[designId];
 };
-const FLOOR_UNIT_SLOTS = 10;
-const FLOOR_UNIT_COST = 25e4 * FLOOR_UNIT_SLOTS;
-const floorCommissionMonths = (units) => 2 + Math.ceil(units / 5);
 const creditLimit = (state2) => 5e6 + estimateCapexBasis(state2) * 0.6;
 function newGameState(seed) {
   const hall = {
@@ -9484,6 +9494,7 @@ const designActions = (c) => {
     })
   };
 };
+const hallPrice = (slots) => HALL_SHELL_USD + HALL_SLOT_USD * slots;
 const facilityActions = (c) => {
   const { commit, logln } = c;
   return {
@@ -9492,7 +9503,7 @@ const facilityActions = (c) => {
       if (!Number.isFinite(rackSlots)) return fail("Rack slots must be a number.");
       const slots = Math.floor(rackSlots);
       if (slots < 4 || slots > 200) return fail("A new hall starts with 4–200 rack slots; buy more floor space later in units.");
-      const cost = 2e6 + 25e4 * slots;
+      const cost = hallPrice(slots);
       if (cost > g.cash) return fail(`This hall costs $${usd$1(cost)} — not enough cash.`);
       g.cash -= cost;
       const id = `hall-${g.halls.length + 1}`;

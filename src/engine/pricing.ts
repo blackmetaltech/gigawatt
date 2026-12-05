@@ -199,10 +199,8 @@ export const availableFor = (g: GameState, designId: string): Record<string, num
 };
 export const reserve = (g: GameState, designId: string, n: number) => { g.rackReserve = { ...(g.rackReserve ?? {}), [designId]: Math.max(0, (g.rackReserve?.[designId] ?? 0) + n) }; if (!g.rackReserve[designId]) delete g.rackReserve[designId]; };
 
-/** Floor space is sold in units of this many rack slots. */
-export const FLOOR_UNIT_SLOTS = 10;
-export const FLOOR_UNIT_COST = 250_000 * FLOOR_UNIT_SLOTS;
-export const floorCommissionMonths = (units: number) => 2 + Math.ceil(units / 5);
+/** Floor space constants live with the other property values (one source for the price and for net worth). */
+export { FLOOR_UNIT_COST, FLOOR_UNIT_SLOTS, floorCommissionMonths } from '../sim/property';
 
 /** Borrowing headroom: fixed line + collateral against capitalized equipment. */
 export const creditLimit = (state: GameState): number => 5_000_000 + estimateCapexBasis(state) * 0.6;

@@ -1,5 +1,6 @@
 // Hardware lifecycle: rack age, accelerator obsolescence, residual value, resale.
 import { ALL_ITEMS, getItem } from '../data';
+import { propertyValue } from './property';
 import type { Accelerator, GameState, PlacedRack } from '../types';
 import { monthToYear } from '../types';
 import { rackBomValue } from './economy';
@@ -51,9 +52,9 @@ export const rackResidualUSD = (g: GameState, rack: PlacedRack): number => {
   return design ? rackBomValue(g, design) * residualFactor(g, rack) : 0;
 };
 
-/** Market value of everything owned: stock at 0.8, plant at 0.6, racks at residual. */
+/** Market value of everything owned: halls and floor at cost, stock at 0.8, plant at 0.6, racks at residual. */
 export function assetValue(g: GameState): number {
-  let v = 0;
+  let v = propertyValue(g);
   for (const [id, n] of Object.entries(g.inventory)) v += 0.8 * (getItem(id)?.priceUSD ?? 0) * n;
   for (const [id, n] of Object.entries(g.spareStock ?? {})) v += 0.8 * (getItem(id)?.priceUSD ?? 0) * n;
   // paid-for goods still in transit are an asset (otherwise net worth plunges at order time and snaps back on delivery)

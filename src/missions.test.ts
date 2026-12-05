@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { propertyValue } from './sim/property';
 import { useGame } from './store';
 import { MISSIONS } from './missions';
 
@@ -42,8 +43,10 @@ describe('long-form objectives', () => {
 
   it('track net worth milestones', () => {
     const g = fresh();
-    const mod = (cash: number) => ({ ...clone(g), cash, debt: 0 });
+    const property = propertyValue(g);   // halls and floor space count, so cash alone is not the whole net worth
+    const mod = (netWorth: number) => ({ ...clone(g), cash: netWorth - property, debt: 0 });
     expect(done('nw100', mod(100_000_000))).toBe(true);
+    expect(done('nw100', mod(99_000_000))).toBe(false);
     expect(done('nw500', mod(500_000_000))).toBe(true);
     expect(done('nw1b', mod(1_000_000_000))).toBe(true);
     expect(done('nw1b', mod(999_000_000))).toBe(false);

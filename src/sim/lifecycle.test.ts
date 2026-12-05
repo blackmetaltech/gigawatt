@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getItem } from '../data';
 import type { Accelerator, GameState, HallState, PlacedRack } from '../types';
+import { propertyValue } from './property';
 import { assetValue, generationsBehind, rackAccelItem, rackAgeMonths, rackResidualUSD, residualFactor } from './lifecycle';
 
 const monthOf = (year: number) => Math.round((year - 2020) * 12);
@@ -88,6 +89,27 @@ describe('rackAccelItem / rackResidualUSD / assetValue', () => {
       halls: [makeHall({ powerEquip: { 'vt-exl-s1-1250': 1 }, racks: [rack('r-a100')] })],
     });
     expect(rackResidualUSD(g, rack('r-a100'))).toBeCloseTo(bom, 6); // age 0 → factor 1
-    expect(assetValue(g)).toBeCloseTo(0.8 * (4 * price('nv-a100-40-sxm') + 2 * price('sam-pm9a3-3t84')) + 0.6 * price('vt-exl-s1-1250') + bom, 6);
+    const movable = 0.8 * (4 * price('nv-a100-40-sxm') + 2 * price('sam-pm9a3-3t84')) + 0.6 * price('vt-exl-s1-1250') + bom;
+    expect(assetValue(g) - propertyValue(g)).toBeCloseTo(movable, 6); // everything except the hall itself
+    expect(assetValue(g)).toBeCloseTo(movable + 2_000_000 + 10 * 250_000, 6); // plus the shell and its ten slots
+  });
+});
+
+describe('property value (hall shells and floor space)', () => {
+  it('carries the shell and every commissioned slot at cost', () => {
+    expect(propertyValue({ ...makeState(), halls: [makeHall({ rackSlots: 40 })] })).toBe(2_000_000 + 40 * 250_000);
+  });
+  it('carries floor space on order at cost as well', () => {
+    const s = { ...makeState(), halls: [makeHall({ rackSlots: 10, expansions: [{ units: 2, readyMonth: 9 }] })] };
+    expect(propertyValue(s)).toBe(2_000_000 + 10 * 250_000 + 2 * 2_500_000);
+  });
+  it('does not depend on the equipment and racks in the hall (those are counted separately)', () => {
+    const bare = makeState({ halls: [makeHall()] });
+    const full = makeState({ halls: [makeHall({ powerEquip: { x: 3 }, coolingEquip: { y: 2 } })] });
+    expect(propertyValue(full)).toBe(propertyValue(bare));
+  });
+  it('counts toward asset value', () => {
+    const none = makeState({ halls: [] }); const some = makeState({ halls: [makeHall({ rackSlots: 10 })] });
+    expect(assetValue(some) - assetValue(none)).toBe(propertyValue(some));
   });
 });
