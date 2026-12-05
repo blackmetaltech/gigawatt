@@ -6,6 +6,7 @@ All notable changes to GIGAWATT. Format follows [Keep a Changelog](https://keepa
 
 ### Changed
 - **Website overhaul.** New home page: a calmer graphite-and-amber look, the hall in the hero, and the features told as six illustrated steps. The wiki is restyled to match.
+- **Net worth counts halls and floor space.** A hall is carried at what it cost (shell plus every rack slot), and floor space on order counts while it is being built. Before, building a hall or buying floor space lowered net worth by the full price for the rest of the game, although net worth is the score, the board's baseline, four missions and the agent reward. Net worth ratings are therefore easier to reach with the same play; whether the rating thresholds should move is an open question.
 
 ### Fixed
 - The site picker fits narrow windows and phones; Start and Back are always reachable.

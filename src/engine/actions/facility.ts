@@ -4,8 +4,11 @@ import type { GameStore } from '../api';
 import { computePUE } from '../../sim/validate';
 import { HallState } from '../../types';
 import { POWER_FEED_TYPES, fail, ok, usd } from './consts';
-import { FLOOR_UNIT_COST, FLOOR_UNIT_SLOTS, floorCommissionMonths } from '../pricing';
+import { FLOOR_UNIT_COST, FLOOR_UNIT_SLOTS, HALL_SHELL_USD, HALL_SLOT_USD, floorCommissionMonths } from '../../sim/property';
 import type { Ctx } from './ctx';
+
+/** What a new hall costs: the shell plus every rack slot of floor space. */
+const hallPrice = (slots: number): number => HALL_SHELL_USD + HALL_SLOT_USD * slots;
 
 export const facilityActions = (c: Ctx): Partial<GameStore> => {
   const { commit, logln } = c;
@@ -16,7 +19,7 @@ export const facilityActions = (c: Ctx): Partial<GameStore> => {
         if (!Number.isFinite(rackSlots)) return fail('Rack slots must be a number.');
         const slots = Math.floor(rackSlots);
         if (slots < 4 || slots > 200) return fail('A new hall starts with 4–200 rack slots; buy more floor space later in units.');
-        const cost = 2_000_000 + 250_000 * slots;
+        const cost = hallPrice(slots);
         if (cost > g.cash) return fail(`This hall costs $${usd(cost)} — not enough cash.`);
         g.cash -= cost;
         const id = `hall-${g.halls.length + 1}`;

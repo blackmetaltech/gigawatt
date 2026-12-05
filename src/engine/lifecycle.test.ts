@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getItem } from '../data';
 import { useGame, rackBom } from '../store';
+import { propertyValue } from '../sim/property';
 import { assetValue, rackResidualUSD } from '../sim/lifecycle';
 import { selectNetWorth } from './selectors';
 import { lifecycleQueries } from './queries/lifecycle';
@@ -67,11 +68,13 @@ describe('decommissionRack', () => {
 });
 
 describe('selectNetWorth', () => {
-  it('is cash − debt + assetValue (stock 0.8, plant 0.6)', () => {
+  it('is cash − debt + assetValue (halls at cost, stock 0.8, plant 0.6)', () => {
     fresh();
     useGame.setState((s) => ({ game: { ...s.game, cash: 123_000_000, debt: 5_000_000, inventory: { 'vt-crah-100': 2 } } }));
     const plant = price('et-padmount-2500') + price('se-galaxy-vs-500') + 6 * price('vt-crah-100');
-    expect(assetValue(g())).toBeCloseTo(0.8 * 2 * price('vt-crah-100') + 0.6 * plant, 6);
+    const property = propertyValue(g());   // the hall the company starts with
+    expect(property).toBeGreaterThan(0);
+    expect(assetValue(g())).toBeCloseTo(property + 0.8 * 2 * price('vt-crah-100') + 0.6 * plant, 6);
     expect(selectNetWorth(g())).toBeCloseTo(g().cash - g().debt + assetValue(g()), 6);
   });
 });
