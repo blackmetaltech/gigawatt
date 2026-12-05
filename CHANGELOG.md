@@ -7,6 +7,10 @@ All notable changes to GIGAWATT. Format follows [Keep a Changelog](https://keepa
 ### Changed
 - **Website overhaul.** New home page: a calmer graphite-and-amber look, the hall in the hero, and the features told as six illustrated steps. The wiki is restyled to match.
 
+### Removed
+- Three Godot test scripts (`tests/test_sim.gd`, `test_market.gd`, `test_save.gd`) and five orphaned `.uid` files. The scripts tested the Godot-side simulation that was replaced by the TypeScript engine sidecar on 2026-11-01 and have failed to parse since.
+- `godot/data/*.json` (about 680 KB, generated catalogue data that nothing in the game loads) is no longer packaged into the export.
+
 ### Fixed
 - The site picker fits narrow windows and phones; Start and Back are always reachable.
 - Closing Save or Load without acting returns to the pause menu.
