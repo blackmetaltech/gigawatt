@@ -28,6 +28,24 @@ describe('offerMoney', () => {
   });
 });
 
+describe('offerMoney and oversized assignments', () => {
+  it('states what one more assigned accelerator adds to the bill, so the card can tell the truth about clusters larger than the minimum', () => {
+    const g = fresh(); g.reputation = 80;
+    let train = 0, infer = 0;
+    for (let seed = 0; seed < 30; seed++) for (const c of generateContracts(g, 40, mulberry32(seed))) {
+      const ac = { contract: c, clusterIds: ['x'], startMonth: 0, monthsServed: 0, slaMisses: 0 } as ActiveContract;
+      const m = offerMoney(g, c);
+      if (c.kind !== 'training') { expect(m.perExtraAcceleratorMo ?? 0).toBe(0); infer++; continue; }
+      train++;
+      const atMin = contractRevenue(ac, { accelerators: c.minAccelerators, availability: 1 }).grossUSD;
+      const oneMore = contractRevenue(ac, { accelerators: c.minAccelerators + 1, availability: 1 }).grossUSD;
+      expect(Math.abs(m.perExtraAcceleratorMo! - (oneMore - atMin))).toBeLessThan(1);
+      expect(m.perExtraAcceleratorMo).toBe(Math.round(c.pricePerAccelHour * 730));
+    }
+    expect(train).toBeGreaterThan(5); expect(infer).toBeGreaterThan(5);
+  });
+});
+
 describe('needsOf', () => {
   it('never returns an empty list and starts a fresh game on "land your first customer"', () => {
     const g = fresh(); const n = needsOf(g);

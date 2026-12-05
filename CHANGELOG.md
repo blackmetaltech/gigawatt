@@ -6,6 +6,7 @@ All notable changes to GIGAWATT. Format follows [Keep a Changelog](https://keepa
 
 ### Changed
 - **Website overhaul.** New home page: a calmer graphite-and-amber look, the hall in the hero, and the features told as six illustrated steps. The wiki is restyled to match.
+- Customers: a training contract's card says how it pays. "At full size" suggested the job had a fixed size; the engine pays for every GPU in the assigned clusters. The card now gives the monthly figure at the minimum, the price of each extra GPU assigned, and the total over the term at the minimum.
 
 ### Fixed
 - The site picker fits narrow windows and phones; Start and Back are always reachable.

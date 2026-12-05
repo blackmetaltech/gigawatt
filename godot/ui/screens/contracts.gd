@@ -199,7 +199,11 @@ func _offer(parent: Control, c: Dictionary) -> void:
 	var m: Dictionary = money.get(c.id, {})
 	var mline := ""
 	if not m.is_empty():
-		mline = "+%s/mo · %s total" % [Kit.usd(float(m.monthly)), Kit.usd(float(m.total))]
+		# A training contract is billed for every GPU in the assigned clusters, so the figure is the one at the minimum size.
+		var per_extra := int(m.get("perExtraAcceleratorMo", 0))
+		mline = ("+%s/mo at %s GPUs" % [Kit.usd(float(m.monthly)), Kit.num(int(c.minAccelerators))]) if per_extra > 0 else "+%s/mo" % Kit.usd(float(m.monthly))
+		mline += " · %s total" % Kit.usd(float(m.total))
+		if per_extra > 0: mline += " · +%s/mo for each extra GPU you assign" % Kit.usd(per_extra)
 		if absf(float(m.profitMo) - float(m.monthly)) > 0.05 * absf(float(m.monthly)): mline += " · ~%s/mo after power" % Kit.usd(float(m.profitMo))
 	# the collapsed row tells offers of the same customer apart: model, $/month, term
 	var facts := "%s · %s/mo · %d mo" % [c.model.name, Kit.usd(float(m.monthly)), int(c.durationMonths)] if not m.is_empty() else "%s · %d mo" % [c.model.name, int(c.durationMonths)]
@@ -241,7 +245,7 @@ func _offer(parent: Control, c: Dictionary) -> void:
 	v.add_child(_rich("[b]%s[/b]  [color=#%s]%sB%s · %s[/color]" % [c.model.name, Kit.DIM.to_html(false), Kit.num(c.model.paramsB, 1), (" (%sB active)" % Kit.num(c.model.activeParamsB, 1)) if c.model.activeParamsB != c.model.paramsB else "", c.kind], 15))
 	var head := ("%s+ GPUs · %s/GPU-hr" % [Kit.num(c.minAccelerators), Kit.price(c.pricePerAccelHour)]) if t else ("%s tok/s · %s/Mtok" % [Kit.num(c.tokensPerSec), Kit.price(c.pricePerMTok)])
 	v.add_child(Kit.label("%s · %d mo · SLA %.1f%%" % [head, int(c.durationMonths), c.slaAvailability * 100.0], 14, Kit.CY, true))
-	if t and not Layout.phone: v.add_child(Kit.label("≈ %s/month at full size · total ≈ %s" % [Kit.usd(c.minAccelerators * c.pricePerAccelHour * 730.0), Kit.usd(c.minAccelerators * c.pricePerAccelHour * 730.0 * c.durationMonths)], 12, Kit.DIM, true))
+	if t and not Layout.phone: v.add_child(Kit.label("≈ %s/month at the minimum of %s GPUs · +%s/month for each extra GPU you assign · ≈ %s over the term at the minimum" % [Kit.usd(c.minAccelerators * c.pricePerAccelHour * 730.0), Kit.num(c.minAccelerators), Kit.usd(c.pricePerAccelHour * 730.0), Kit.usd(c.minAccelerators * c.pricePerAccelHour * 730.0 * c.durationMonths)], 12, Kit.DIM, true))
 	_checks(v, c, false)
 	if f.verdict != "ready": _needs(v, c, null, opts, false)
 	if Layout.phone: v.add_child(Kit.label("Open until %s · %d mo to deploy" % [Kit.date_of(c.deadlineMonth), int(c.get("rampMonths", 4))], 12, Kit.DIM, true))
