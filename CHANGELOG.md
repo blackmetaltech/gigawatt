@@ -7,8 +7,9 @@ All notable changes to GIGAWATT. Format follows [Keep a Changelog](https://keepa
 ### Changed
 - **Website overhaul.** New home page: a calmer graphite-and-amber look, the hall in the hero, and the features told as six illustrated steps. The wiki is restyled to match.
 
-### Fixed
-- The site picker fits narrow windows and phones; Start and Back are always reachable.
+### Changed
+- CI: typecheck, the sidecar-in-sync check, the tests and the smoke test now run on every push to `master` and every pull request, not only when a release tag is cut.
+- **Website overhaul.** narrow windows and phones; Start and Back are always reachable.
 - Closing Save or Load without acting returns to the pause menu.
 - The tutorial's "let time pass" step says what it is waiting for and when it arrives.
 - Design Lab: socket labels no longer sit on the parts; the phone rack view has a frame.

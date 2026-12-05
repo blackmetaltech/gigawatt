@@ -1,10 +1,19 @@
 name: release
+# Tests and the smoke test run on every push to master, every pull request and every tag.
+# Export, packaging and publishing run for version tags only (and manual runs, without publishing).
 on:
   push:
+    branches: [master]
     tags: ['v*']
+  pull_request:
+    branches: [master]
   workflow_dispatch:
     inputs:
       version: { description: 'version label (no publish on manual runs)', default: 'dev' }
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 env:
   GODOT_VERSION: 4.7.2
@@ -21,6 +30,10 @@ jobs:
         with: { node-version: 22 }
       - run: pnpm install --frozen-lockfile
       - run: ./node_modules/.bin/tsc --noEmit
+      - name: Committed engine sidecar matches src (run `pnpm run bridge` and commit)
+        run: |
+          ./node_modules/.bin/vite build -c vite.bridge.config.ts --outDir /tmp/sidecar --emptyOutDir
+          diff -q /tmp/sidecar/bridge.mjs godot/sidecar/bridge.mjs
       - name: Interaction graph (engine follows docs/INTERACTIONS.md)
         run: pnpm run test:interactions
       - run: ./node_modules/.bin/vitest run --exclude src/engine/interactions.test.ts
@@ -41,7 +54,7 @@ jobs:
           base=https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable
           curl -fsSL -o godot.zip $base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
           unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
-      - name: UI smoke test (every screen, campus scenario)
+      - name: UI smoke test (headless, every screen on the campus scenario; checks for crashes and script errors)
         run: |
           godot --headless --path godot --import || true
           GW_SMOKE=1 timeout 180 godot --headless --path godot 2>&1 | tee smoke.log
@@ -50,6 +63,7 @@ jobs:
 
   export:
     needs: [test, smoke]
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
