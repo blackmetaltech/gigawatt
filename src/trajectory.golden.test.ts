@@ -25,6 +25,11 @@ it('trajectories are unchanged', () => {
     out[`idle-${seed}`] = run(idleAgent, seed, 24);
   }
   for (const id of ['gold-rush-2025', 'stress-campus']) if (SCENARIOS.some((s) => s.id === id)) out[`op-${id}`] = run(operatorAgent, 5, 12, id);
-  if (process.env.GOLDEN_UPDATE || !existsSync(FILE)) { writeFileSync(FILE, JSON.stringify(out)); return; }
+  // A missing file is a failure, not a reason to pass silently: the safety net would be gone.
+  if (process.env.GOLDEN_UPDATE) {
+    writeFileSync(FILE, JSON.stringify(out));
+    console.warn(`GOLDEN_UPDATE: rewrote ${FILE}; review the diff and say so in the commit`);
+  }
+  expect(existsSync(FILE), `${FILE} is missing: run with GOLDEN_UPDATE=1 and commit the file`).toBe(true);
   expect(out).toEqual(JSON.parse(readFileSync(FILE, 'utf8')));
 }, 300000);
