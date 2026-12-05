@@ -143,13 +143,25 @@ export interface RevenueResult {
   slaMet: boolean;
 }
 
+/**
+ * What a training contract pays for: its size, at most. The contract card prices the job as
+ * "N+ GPUs at $x/GPU-hr, about $Y a month"; accelerators handed over beyond N are the player's
+ * to use elsewhere and are not billed. Fewer online than N are paid for what is online.
+ */
+export const billableAccelerators = (contract: { minAccelerators: number }, assignedAccelerators: number): number =>
+  Math.max(0, Math.min(assignedAccelerators, contract.minAccelerators));
+
+/** Accelerators in the clusters a contract is served by right now. */
+export const assignedAccelerators = (g: GameState, ac: ActiveContract): number =>
+  ac.clusterIds.reduce((n, id) => n + (g.clusters.find((c) => c.id === id)?.stats?.accelerators ?? 0), 0);
+
 export function contractRevenue(ac: ActiveContract, opts: RevenueOptions): RevenueResult {
   const hours = opts.hoursPerMonth ?? HOURS_PER_MONTH;
   const c = ac.contract;
   const avail = Math.max(0, Math.min(1, opts.availability));
   const gross =
     c.kind === 'training'
-      ? (opts.accelerators ?? 0) * c.pricePerAccelHour * hours
+      ? billableAccelerators(c, opts.accelerators ?? 0) * c.pricePerAccelHour * hours
       : (((opts.tokensPerSec ?? 0) * hours * 3600) / 1e6) * c.pricePerMTok;
   const slaMet = avail >= c.slaAvailability;
   const billable = slaMet ? gross : gross * (avail / Math.max(c.slaAvailability, 1e-9));
