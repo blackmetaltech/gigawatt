@@ -14,7 +14,7 @@ The front-end is a **Godot 4** game (Vulkan, forward+, a 1 unit = 1 m scale-mode
 
 | | |
 |---|---|
-| **Procure** | A guided build planner (platform → how many → who builds it → order) plus a full parts bin: **690+ real parts from 100+ vendors** (power, cooling, network, storage, memory, racks, accelerators) with specs, lead times and volume discounts, plus 71 ready-to-order system templates from 12 integrators. |
+| **Procure** | A guided build planner (platform → how many → who builds it → order) plus a full parts bin: **690+ real parts from 100+ vendors** (power, cooling, network, storage, memory, racks, accelerators) with specs, lead times and volume discounts, plus 88 ready-to-order system templates from 14 integrators. |
 | **Design Lab** | A motherboard-level tray bench (CPU sockets, DIMM banks, GPU/NVSwitch, NICs, NVMe, PSUs) and a 42U rack elevation, with live validation and a 5-year cost / sizing advisor. |
 | **Build** | Power & cooling gauges, transformers/UPS/CRAH/CDU/chillers, outage-protection tiers, internet circuits, and new halls. |
 | **Warehouse** | Rack assembly, "order all missing", deploy, spares, in-transit orders and the ledger. |
@@ -141,7 +141,7 @@ obs, _ = env.reset(seed=1, scenario="lean")
 obs, reward, done, truncated, info = env.step({"name": "nextMonth"})
 ```
 
-Reward is net-worth change per month; the reference agents separate cleanly (idle −$1.0M, random +$0.6M, scripted operator +$15.5M
+Reward is net-worth change per month; the reference agents separate cleanly (idle −$1.0M, random −$4.9M, scripted operator +$6.6M
 over 30 months). Details, action list and limits: [`docs/AGENT_ENV.md`](docs/AGENT_ENV.md).
 
 ## Architecture

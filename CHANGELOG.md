@@ -8,6 +8,7 @@ All notable changes to GIGAWATT. Format follows [Keep a Changelog](https://keepa
 - **Website overhaul.** New home page: a calmer graphite-and-amber look, the hall in the hero, and the features told as six illustrated steps. The wiki is restyled to match.
 
 ### Fixed
+- README and `docs/AGENT_ENV.md` match the engine again: 88 system templates from 14 integrators (was 71 from 12), the `supercomputer` scenario and all 45 actions are documented, and the reference-agent returns are re-measured (the random agent loses money over 30 months). A test keeps the template count, the scenario list and the action count honest.
 - The site picker fits narrow windows and phones; Start and Back are always reachable.
 - Closing Save or Load without acting returns to the pause menu.
 - The tutorial's "let time pass" step says what it is waiting for and when it arrives.

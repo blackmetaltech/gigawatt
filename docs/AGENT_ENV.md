@@ -11,27 +11,33 @@ exposed three ways: TypeScript (`import * as E from './src/env/env'`), JSON line
 | `legalActions({full})` | actions that are *currently valid*, found by dry-running each candidate |
 | `hash()` | FNV digest of the full state (determinism checks) |
 
-**Actions** are the player's own store actions: `buy`, `buyTemplate`, `buildHall`, `installPower`, `installCooling`, `placeRack`,
-`createCluster`, `acceptContract`, `assignContract`, `unassignContract`, `disbandCluster`, `takeLoan`, `signPower`, `buyUplink`,
-`setSpot…`, `startEasy` (the automated build path), `nextMonth`. Invalid actions return `info.ok=false` with the engine's teaching message.
+**Actions** are the player's own store actions: all 45 player actions, the same list the `init` reply returns under `actions`
+(`buy`, `buyTemplate`, `buildHall`, `installPower`, `installCooling`, `placeRack`, `createCluster`, `acceptContract`,
+`assignContract`, `unassignContract`, `disbandCluster`, `takeLoan`, `signPower`, `buyUplink`, `setSpot…`, `startEasy` (the
+automated build path), `nextMonth`, and the rest). Invalid actions return `info.ok=false` with the engine's teaching message.
+`src/docs.test.ts` fails if this count drifts.
 
 **Reward:** change in net worth ($M) on each `nextMonth`; −0.01 per rejected action; −10 and `done` if cash is negative for two
 consecutive months. `truncated` at the scenario horizon.
 
-**Scenarios** (`src/env/scenarios.ts`): `classic`, `lean` ($8M), `gold-rush-2025`, `stress-all-racks`, `stress-campus`
-(multi-hall, every rack type, hundreds of racks). Scenarios run through public store actions only, so they obey the same rules as a player.
+**Scenarios** (`src/env/scenarios.ts`): `classic`, `lean` ($8M), `gold-rush-2025`, `supercomputer` (48 H200 racks online, not
+yet clustered), `stress-all-racks`, `stress-campus` (multi-hall, every rack type, hundreds of racks). Scenarios run through public
+store actions only, so they obey the same rules as a player.
 
 **Determinism:** all randomness derives from `seed` and the month; `env.test.ts` replays an action script twice and compares a state hash after every month.
 
-**Reference agents** (`src/env/agents.ts`) and what the reward says about them (30 months, mean over 5 seeds, $M net-worth change):
+**Reference agents** (`src/env/agents.ts`) and what the reward says about them (30 months, mean over seeds 1 to 5,
+$M net-worth change, measured on 2026-12-05):
 
 | agent | return |
 |---|---|
-| idle | −0.96 |
-| random legal action | +0.61 |
-| scripted easy-path operator | +15.5 |
+| idle | −0.95 |
+| random legal action | −4.87 |
+| scripted easy-path operator | +6.62 |
 
-The ordering is asserted in `agents.test.ts`, so a rule change that makes standing still profitable fails CI.
+These numbers move with every balance change; they are a snapshot, not a contract. What is asserted is the ordering in
+`agents.test.ts` (idle < random < operator over 60 months on seeds 11 to 15), so a rule change that makes standing still pay, or
+random play beat the scripted operator, fails CI.
 
 ## Python
 
