@@ -1,6 +1,7 @@
 // Read-only "what should I do next" helpers: fleet utilisation and a ranked list of things that need the player.
 import { getItem } from '../data';
 import { inferenceCapacity } from '../sim/perf';
+import { assignedAccelerators, billableAccelerators } from '../sim/economy';
 import { staffNeeded } from '../sim/staffing';
 import { BOARD_STRIKES, boardTarget } from '../sim/systems/board';
 import { rackAccels } from '../sim/systems/helpers';
@@ -94,7 +95,7 @@ export function needsOf(g: GameState): Need[] {
   const serving = g.activeContracts.filter((a) => a.clusterIds.length > 0);
   const revenue = serving.reduce((n, a) => {
     const k = a.contract;
-    if (k.kind === 'training') return n + a.clusterIds.reduce((m, id) => m + (g.clusters.find((c) => c.id === id)?.stats?.accelerators ?? 0), 0) * k.pricePerAccelHour * 730;
+    if (k.kind === 'training') return n + billableAccelerators(k, assignedAccelerators(g, a)) * k.pricePerAccelHour * 730;
     return n + ((k.tokensPerSec * 730 * 3600) / 1e6) * k.pricePerMTok;
   }, 0);
 
@@ -114,7 +115,7 @@ export function needsOf(g: GameState): Need[] {
     const ending = serving.filter((a) => a.contract.durationMonths - a.monthsServed <= 3);
     const endingRev = ending.reduce((n, a) => {
       const k = a.contract;
-      return n + (k.kind === 'training' ? a.clusterIds.reduce((m, id) => m + (g.clusters.find((c) => c.id === id)?.stats?.accelerators ?? 0), 0) * k.pricePerAccelHour * 730 : ((k.tokensPerSec * 730 * 3600) / 1e6) * k.pricePerMTok);
+      return n + (k.kind === 'training' ? billableAccelerators(k, assignedAccelerators(g, a)) * k.pricePerAccelHour * 730 : ((k.tokensPerSec * 730 * 3600) / 1e6) * k.pricePerMTok);
     }, 0);
     const hasRenewals = g.availableContracts.some((c) => (c as { renewalOf?: string }).renewalOf !== undefined);
     if (endingRev / revenue >= 0.5) out.push({ id: 'cliff', level: 'warn', title: `${Math.round((endingRev / revenue) * 100)}% of your revenue ends within 3 months`, detail: hasRenewals ? 'Renewal offers are on the board: sign them before they expire.' : 'Line up replacement contracts now, or put the idle capacity on the spot market.', go: 'contracts', button: 'Open Customers' });

@@ -3,6 +3,7 @@ import { uplinkGbps, totalNeedGbps, contractNeedGbps } from './sim/internet';
 import { hallResilience } from './sim/resilience';
 import { getItem } from './data';
 import { inferenceCapacity } from './sim/perf';
+import { billableAccelerators } from './sim/economy';
 import type { Accelerator, Cluster, ClusterStats, Contract, GameState } from './types';
 
 export interface Check { label: string; need: string; have: string; ok: boolean }
@@ -184,7 +185,7 @@ export function buildOptions(g: GameState, c: Contract, signedAt?: number): Buil
     if ((cls[hall?.coolingClass ?? 'air'] ?? 0) < (cls[t.rack.cooling] ?? 0)) hallGaps.push(`Cooling type: needs a ${t.rack.cooling.toUpperCase()} hall — build one in Build`);
     else if (kw > (hall?.coolingKW ?? 0)) hallGaps.push(`Cooling: need ${kw.toFixed(0)} kW heat rejection, hall has ${hall?.coolingKW ?? 0} kW`);
     if (used + racks > (hall?.rackSlots ?? 0)) hallGaps.push(`Space: ${racks} racks but only ${(hall?.rackSlots ?? 0) - used} free slots`);
-    const revenueMo = c.kind === 'training' ? accels * c.pricePerAccelHour * HOURS : Math.min(c.tokensPerSec, c.tokensPerSec) * HOURS * 3600 / 1e6 * c.pricePerMTok;
+    const revenueMo = c.kind === 'training' ? billableAccelerators(c, accels) * c.pricePerAccelHour * HOURS : Math.min(c.tokensPerSec, c.tokensPerSec) * HOURS * 3600 / 1e6 * c.pricePerMTok;
     const powerMo = kw * 1.3 * HOURS * g.utilityUSDPerKWh;
     const net = revenueMo - powerMo;
     const cover: Check[] = c.kind === 'training' ? [

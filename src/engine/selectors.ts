@@ -1,5 +1,5 @@
 import { ALL_ITEMS } from '../data';
-import { HOURS_PER_MONTH, estimateCapexBasis, monthlyDepreciation, monthlyInterest, monthlyOpex } from '../sim/economy';
+import { HOURS_PER_MONTH, billableAccelerators, estimateCapexBasis, monthlyDepreciation, monthlyInterest, monthlyOpex } from '../sim/economy';
 import { assetValue } from '../sim/lifecycle';
 import { CatalogItem, GameState, monthToYear } from '../types';
 
@@ -29,7 +29,7 @@ export const selectMonthlyPnL = (g: GameState): MonthlyPnL => {
         (n, id) => n + (g.clusters.find((x) => x.id === id)?.stats?.accelerators ?? 0),
         0,
       );
-      return sum + accels * c.pricePerAccelHour * HOURS_PER_MONTH;
+      return sum + billableAccelerators(c, accels) * c.pricePerAccelHour * HOURS_PER_MONTH;
     }
     return sum + ((c.tokensPerSec * HOURS_PER_MONTH * 3600) / 1e6) * c.pricePerMTok;
   }, 0);
