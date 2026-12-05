@@ -70,8 +70,18 @@ function env(name: string | undefined, a: any[]) {
   }
 }
 
+/** A request that is not what the protocol expects. Never throws: one bad line must not end the sidecar. */
+function bad(base: { id?: number }, detail: string): Response {
+  return { ...base, ok: false, error: 'bad request: ' + detail };
+}
+
+const hasArgs = (req: Request) => req.args !== undefined && !Array.isArray(req.args);
+
 export function handle(req: Request): Response {
-  const base = { id: req.id };
+  const base = { id: typeof req?.id === 'number' ? req.id : undefined };
+  if (req === null || typeof req !== 'object' || Array.isArray(req)) return bad(base, 'expected a request object');
+  if (req.fn !== undefined && typeof req.fn !== 'string') return bad(base, 'fn must be a string');
+  if (hasArgs(req)) return bad(base, 'args must be an array');
   try {
     switch (req.fn) {
       case 'init': return { ...base, ok: true, result: init(), game: snapshot() };
