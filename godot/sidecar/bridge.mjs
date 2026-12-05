@@ -11979,8 +11979,8 @@ function assignFromRacks(st2, contractId, rackIds) {
   if (!rackIds.length) return { ok: false, message: "Pick at least one online rack." };
   const g = G$3();
   const placed2 = g.halls.flatMap((h) => h.racks);
-  const bad = rackIds.filter((id) => placed2.find((p) => p.id === id)?.status !== "online");
-  if (bad.length) return { ok: false, message: "All chosen racks must be online (commissioned)." };
+  const bad2 = rackIds.filter((id) => placed2.find((p) => p.id === id)?.status !== "online");
+  if (bad2.length) return { ok: false, message: "All chosen racks must be online (commissioned)." };
   if (!g.activeContracts.some((a2) => a2.contract.id === contractId)) {
     const a2 = st2.acceptContract(contractId);
     if (!a2.ok) return a2;
@@ -13776,8 +13776,15 @@ function env(name, a) {
       return void 0;
   }
 }
+function bad(base2, detail) {
+  return { ...base2, ok: false, error: "bad request: " + detail };
+}
+const hasArgs = (req) => req.args !== void 0 && !Array.isArray(req.args);
 function handle(req) {
-  const base2 = { id: req.id };
+  const base2 = { id: typeof req?.id === "number" ? req.id : void 0 };
+  if (req === null || typeof req !== "object" || Array.isArray(req)) return bad(base2, "expected a request object");
+  if (req.fn !== void 0 && typeof req.fn !== "string") return bad(base2, "fn must be a string");
+  if (hasArgs(req)) return bad(base2, "args must be an array");
   try {
     switch (req.fn) {
       case "init":
