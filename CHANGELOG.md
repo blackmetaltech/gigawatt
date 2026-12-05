@@ -6,6 +6,7 @@ All notable changes to GIGAWATT. Format follows [Keep a Changelog](https://keepa
 
 ### Changed
 - **Website overhaul.** New home page: a calmer graphite-and-amber look, the hall in the hero, and the features told as six illustrated steps. The wiki is restyled to match.
+- CI: typecheck, the sidecar-in-sync check, the tests and the smoke test now run on every push to `master` and every pull request, not only when a release tag is cut.
 
 ### Fixed
 - The site picker fits narrow windows and phones; Start and Back are always reachable.

@@ -32,3 +32,5 @@
 2. `trajectory.golden.test.ts`: bit-exact full games (regenerate with `GOLDEN_UPDATE=1` only for intended rule changes).
 3. `src/playtest`: strategy personas + invariants + report (see README). New mechanics should be exercised by at least one persona.
 4. `GW_SMOKE` (Godot, headless): every screen builds, optionally across years of autoplay. Runs in CI.
+
+CI (`.github/workflows/release.yml`) runs layers 1 and 4, plus a check that the committed `godot/sidecar/bridge.mjs` is a fresh build of `src/`, on every push to `master` and every pull request. Exporting, packaging and publishing run for `v*` tags only.
