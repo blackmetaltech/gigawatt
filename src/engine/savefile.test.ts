@@ -28,3 +28,31 @@ describe('file-backed saves', () => {
     expect(listSaves().find((s) => s.slot === 'auto')).toBeDefined();
   });
 });
+
+// Replaces godot/tests/test_save.gd (removed with the Godot-side simulation). Goes through the sidecar protocol, as the front end does.
+describe('save and load round trip through the protocol', () => {
+  const act = (name: string, ...args: unknown[]) => handle({ fn: 'act', name, args }) as any;
+  const play = (months: number) => (handle({ fn: 'env', name: 'autoplay', args: ['operator', months] }) as any);
+
+  it('save then load restores the state exactly, and both continue identically', () => {
+    expect(useFileStorage(`/tmp/gw-save-roundtrip-${Date.now()}`)).toBe(true);
+    handle({ fn: 'init' });
+    act('newGame', 21, 'operator');
+    expect(act('hireStaff', 2).ok).toBe(true);
+    expect(act('takeLoan', 250_000).ok).toBe(true);
+    expect(play(14).ok).toBe(true);                          // the operator agent buys, builds, signs: a non-trivial state
+    const atSave = act('nextMonth').game; act('nextMonth');  // two more months by hand, then save at this point
+    expect(atSave.month).toBeGreaterThan(14);
+    expect(atSave.racks.length + atSave.orders.length + atSave.halls.length).toBeGreaterThan(0);   // not an empty game
+    const saved = JSON.stringify(act('save', 'rt').game);
+    expect(act('save', 'rt').ok).toBe(true);
+
+    play(10); const original = JSON.stringify(act('nextMonth').game);   // keep playing the live game
+    const loaded = act('load', 'rt');
+    expect(loaded.ok).toBe(true);
+    expect(JSON.stringify(loaded.game)).toBe(saved);        // load puts back exactly what was saved
+    play(10); const resumed = JSON.stringify(act('nextMonth').game);
+    expect(resumed).toBe(original);                         // and the future is the same as the original run's
+    expect(original).not.toBe(saved);                       // the continuation did change something
+  });
+});

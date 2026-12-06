@@ -7,6 +7,10 @@ All notable changes to GIGAWATT. Format follows [Keep a Changelog](https://keepa
 ### Changed
 - **Website overhaul.** New home page: a calmer graphite-and-amber look, the hall in the hero, and the features told as six illustrated steps. The wiki is restyled to match.
 
+### Removed
+- Three Godot test scripts (`tests/test_sim.gd`, `test_market.gd`, `test_save.gd`) and five orphaned `.uid` files. The scripts tested the Godot-side simulation that was replaced by the TypeScript engine sidecar on 2026-11-01 and have failed to parse since.
+- Added an engine-side save/load round-trip test (`src/engine/savefile.test.ts`) in place of `test_save.gd`: save, load, state equal, and both runs continue identically.
+
 ### Fixed
 - The engine no longer dies on a malformed request line (`null`, a bare string, a non-array `args`): it answers with a `bad request` error and keeps serving.
 - A client that resets the loopback socket (Android and iOS mode) no longer ends the engine; that connection is dropped and the next client is served.
