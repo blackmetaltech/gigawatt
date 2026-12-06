@@ -7,13 +7,14 @@ import { mulberry32 } from '../sim/rng';
 import { computePUE } from '../sim/validate';
 import { GameState, HallState } from '../types';
 import { START_MONTH } from './pricing';
+import { START_HALL_SLOTS } from '../sim/property';
 
 export function newGameState(seed: number): GameState {
   const hall: HallState = {
     id: 'hall-1',
     name: 'Hall A',
     coolingClass: 'air',
-    rackSlots: 40,
+    rackSlots: START_HALL_SLOTS,
     itPowerKW: 500,
     coolingKW: 600,
     pue: 1,

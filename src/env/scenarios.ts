@@ -19,6 +19,8 @@ function plantUnit(kind: 'power' | 'cooling', cls0: string) {
   cand.sort((a, b) => a.unitPrice / ((a.item as any).capacityKW || 1) - b.unitPrice / ((b.item as any).capacityKW || 1));
   return cand[0];
 }
+/** A scenario's halls are handed over, not bought: they carry no paid price, so they are not an asset and the board baseline is the same as before property counted. */
+const grantHalls = () => patch(g => { for (const h of g.halls) delete h.paidUSD; });
 const advance = (n: number) => { for (let i = 0; i < n; i++) st().nextMonth(); };
 
 /** Build one 200-slot hall per cooling class and fill each with `racksPerTemplate` of every compatible template. Returns a report. */
@@ -26,7 +28,7 @@ export function stressFill(racksPerTemplate: number, hallsPerClass = 1, only?: (
   const report: Record<string, any> = { halls: [], skipped: [] };
   const classes: CoolingClass[] = ['air', 'rdhx', 'dlc', 'immersion'];
   const hallOf: Record<string, string[]> = {};
-  for (const c of classes) for (let k = 0; k < hallsPerClass; k++) { const r = st().buildHall(`${c.toUpperCase()}-${k + 1}`, c, 200); if (r.ok) (hallOf[c] ??= []).push(st().game.halls[st().game.halls.length - 1].id); }
+  for (const c of classes) for (let k = 0; k < hallsPerClass; k++) { const r = st().buildHall(`${c.toUpperCase()}-${k + 1}`, c, 200); if (r.ok) { (hallOf[c] ??= []).push(st().game.halls[st().game.halls.length - 1].id); grantHalls(); } }
   const load: Record<string, number> = {}; const plan: { t: typeof TEMPLATES[number]; hall: string; n: number }[] = [];
   let rr = 0;
   for (const t of TEMPLATES) {

@@ -8177,6 +8177,18 @@ function contractRevenue(ac, opts) {
   const penalty = Math.min(rawPenalty, gross * 0.25);
   return { grossUSD: gross, billableUSD: billable, penaltyUSD: penalty, netUSD: billable - penalty, slaMet };
 }
+const HALL_SHELL_USD = 2e6;
+const HALL_SLOT_USD = 25e4;
+const FLOOR_UNIT_SLOTS = 10;
+const FLOOR_UNIT_COST = HALL_SLOT_USD * FLOOR_UNIT_SLOTS;
+const floorCommissionMonths = (units) => 2 + Math.ceil(units / 5);
+const START_HALL_SLOTS = 40;
+const hallPrice = (slots) => HALL_SHELL_USD + HALL_SLOT_USD * slots;
+function propertyValue(g) {
+  let v2 = 0;
+  for (const hall of g.halls) v2 += hall.paidUSD ?? 0;
+  return v2;
+}
 const clamp$5 = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const ACCELERATORS = ALL_ITEMS.filter((i) => i.kind === "accelerator");
 const rackAgeMonths = (rack, month) => Math.max(0, month - (rack.installedMonth ?? rack.readyMonth - 2));
@@ -8213,7 +8225,7 @@ const rackResidualUSD = (g, rack) => {
   return design ? rackBomValue(g, design) * residualFactor(g, rack) : 0;
 };
 function assetValue(g) {
-  let v2 = 0;
+  let v2 = propertyValue(g);
   for (const [id, n] of Object.entries(g.inventory)) v2 += 0.8 * (getItem(id)?.priceUSD ?? 0) * n;
   for (const [id, n] of Object.entries(g.spareStock ?? {})) v2 += 0.8 * (getItem(id)?.priceUSD ?? 0) * n;
   for (const o2 of g.orders) v2 += 0.9 * o2.unitPrice * o2.qty;
@@ -8352,7 +8364,7 @@ const POWER_FEED_TYPES = [
   "solar-ppa",
   "gas-turbine"
 ];
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 3;
 const DEFAULT_SLOT = "main";
 const INDEX_KEY = "gigawatt-saves";
 const slotKey = (slot) => slot === DEFAULT_SLOT ? SAVE_KEY : `gigawatt-save-${slot}`;
@@ -8375,6 +8387,17 @@ const MIGRATIONS = {
     }
     g.stats ??= { contractsCompleted: 0, peakAccels: 0, slaMisses: 0, revenueTotal: 0, decommissioned: 0 };
     g.status ??= "playing";
+  },
+  // v2 -> v3: halls record what the player paid (`paidUSD`, counted in net worth). Old saves did not, so rebuild it:
+  // every hall after the first was bought (shell + its slots; commissioned floor space is in rackSlots at the same per-slot price),
+  // the starting hall (hall-1, 40 slots) only counts what was added to it, and floor still on order counts at its price.
+  // board.baseNW is left alone: scores of old runs with purchased halls rise after loading, the board baseline does not move.
+  2: (g) => {
+    g.halls.forEach((h, i) => {
+      const bought = i === 0 ? Math.max(0, h.rackSlots - START_HALL_SLOTS) * HALL_SLOT_USD : hallPrice(h.rackSlots);
+      const pending = (h.expansions ?? []).reduce((n, e) => n + e.units * FLOOR_UNIT_COST, 0);
+      if (bought + pending > 0) h.paidUSD = bought + pending;
+    });
   }
 };
 function migrate(g) {
@@ -9217,16 +9240,13 @@ const reserve = (g, designId, n) => {
   g.rackReserve = { ...g.rackReserve ?? {}, [designId]: Math.max(0, (g.rackReserve?.[designId] ?? 0) + n) };
   if (!g.rackReserve[designId]) delete g.rackReserve[designId];
 };
-const FLOOR_UNIT_SLOTS = 10;
-const FLOOR_UNIT_COST = 25e4 * FLOOR_UNIT_SLOTS;
-const floorCommissionMonths = (units) => 2 + Math.ceil(units / 5);
 const creditLimit = (state2) => 5e6 + estimateCapexBasis(state2) * 0.6;
 function newGameState(seed) {
   const hall = {
     id: "hall-1",
     name: "Hall A",
     coolingClass: "air",
-    rackSlots: 40,
+    rackSlots: START_HALL_SLOTS,
     itPowerKW: 500,
     coolingKW: 600,
     pue: 1,
@@ -9492,7 +9512,7 @@ const facilityActions = (c) => {
       if (!Number.isFinite(rackSlots)) return fail("Rack slots must be a number.");
       const slots = Math.floor(rackSlots);
       if (slots < 4 || slots > 200) return fail("A new hall starts with 4–200 rack slots; buy more floor space later in units.");
-      const cost = 2e6 + 25e4 * slots;
+      const cost = hallPrice(slots);
       if (cost > g.cash) return fail(`This hall costs $${usd$1(cost)} — not enough cash.`);
       g.cash -= cost;
       const id = `hall-${g.halls.length + 1}`;
@@ -9507,7 +9527,8 @@ const facilityActions = (c) => {
         powerEquip: {},
         coolingEquip: {},
         racks: [],
-        floorLoadKgPerRack: { air: 1500, rdhx: 1800, dlc: 2400, immersion: 3200 }[coolingClass] ?? 1500
+        floorLoadKgPerRack: { air: 1500, rdhx: 1800, dlc: 2400, immersion: 3200 }[coolingClass] ?? 1500,
+        paidUSD: cost
       };
       g.halls.push(hall);
       logln(
@@ -9527,6 +9548,7 @@ const facilityActions = (c) => {
       g.cash -= cost;
       const readyMonth = g.month + floorCommissionMonths(n);
       (hall.expansions ??= []).push({ units: n, readyMonth });
+      hall.paidUSD = (hall.paidUSD ?? 0) + cost;
       logln(g, "info", `Ordered ${n * FLOOR_UNIT_SLOTS} more rack positions for ${hall.name} ($${usd$1(cost)}). Slab, containment and fit-out finish in month ${readyMonth}.`);
       return ok(`${n * FLOOR_UNIT_SLOTS} slots ordered for ${hall.name}; commissioned ${readyMonth - g.month} months from now.`);
     }),
@@ -12566,6 +12588,9 @@ function plantUnit(kind, cls0) {
   cand.sort((a, b) => a.unitPrice / (a.item.capacityKW || 1) - b.unitPrice / (b.item.capacityKW || 1));
   return cand[0];
 }
+const grantHalls = () => patch((g) => {
+  for (const h of g.halls) delete h.paidUSD;
+});
 const advance = (n) => {
   for (let i = 0; i < n; i++) st$2().nextMonth();
 };
@@ -12575,7 +12600,10 @@ function stressFill(racksPerTemplate, hallsPerClass = 1, only) {
   const hallOf = {};
   for (const c of classes) for (let k2 = 0; k2 < hallsPerClass; k2++) {
     const r = st$2().buildHall(`${c.toUpperCase()}-${k2 + 1}`, c, 200);
-    if (r.ok) (hallOf[c] ??= []).push(st$2().game.halls[st$2().game.halls.length - 1].id);
+    if (r.ok) {
+      (hallOf[c] ??= []).push(st$2().game.halls[st$2().game.halls.length - 1].id);
+      grantHalls();
+    }
   }
   const load = {};
   const plan = [];

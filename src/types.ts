@@ -330,6 +330,8 @@ export interface HallState {
   floorLoadKgPerRack: number;
   /** Floor space on order: units of FLOOR_UNIT_SLOTS racks, commissioned at readyMonth. */
   expansions?: { units: number; readyMonth: number }[];
+  /** What the player paid for this hall's shell and floor space, shell and slots bought and floor on order. Absent (0) for property the player was given. */
+  paidUSD?: number;
 }
 export interface PlacedRack {
   id: string;

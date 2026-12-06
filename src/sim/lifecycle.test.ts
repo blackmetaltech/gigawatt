@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getItem } from '../data';
 import type { Accelerator, GameState, HallState, PlacedRack } from '../types';
+import { propertyValue } from './property';
 import { assetValue, generationsBehind, rackAccelItem, rackAgeMonths, rackResidualUSD, residualFactor } from './lifecycle';
 
 const monthOf = (year: number) => Math.round((year - 2020) * 12);
@@ -88,6 +89,24 @@ describe('rackAccelItem / rackResidualUSD / assetValue', () => {
       halls: [makeHall({ powerEquip: { 'vt-exl-s1-1250': 1 }, racks: [rack('r-a100')] })],
     });
     expect(rackResidualUSD(g, rack('r-a100'))).toBeCloseTo(bom, 6); // age 0 → factor 1
-    expect(assetValue(g)).toBeCloseTo(0.8 * (4 * price('nv-a100-40-sxm') + 2 * price('sam-pm9a3-3t84')) + 0.6 * price('vt-exl-s1-1250') + bom, 6);
+    const movable = 0.8 * (4 * price('nv-a100-40-sxm') + 2 * price('sam-pm9a3-3t84')) + 0.6 * price('vt-exl-s1-1250') + bom;
+    expect(assetValue(g) - propertyValue(g)).toBeCloseTo(movable, 6); // everything except the hall itself
+    expect(assetValue(g)).toBeCloseTo(movable, 6);                      // the hall in this fixture was not paid for
+  });
+});
+
+describe('property value (hall shells and floor space the player paid for)', () => {
+  it('is the recorded paid price, and 0 for a hall nobody paid for', () => {
+    expect(propertyValue({ ...makeState(), halls: [makeHall({ rackSlots: 40 })] })).toBe(0);
+    expect(propertyValue({ ...makeState(), halls: [makeHall({ rackSlots: 40, paidUSD: 12_000_000 }), makeHall({ rackSlots: 10 })] })).toBe(12_000_000);
+  });
+  it('does not depend on the equipment and racks in the hall (those are counted separately)', () => {
+    const bare = makeState({ halls: [makeHall({ paidUSD: 5e6 })] });
+    const full = makeState({ halls: [makeHall({ paidUSD: 5e6, powerEquip: { x: 3 }, coolingEquip: { y: 2 } })] });
+    expect(propertyValue(full)).toBe(propertyValue(bare));
+  });
+  it('counts toward asset value', () => {
+    const none = makeState({ halls: [] }); const some = makeState({ halls: [makeHall({ rackSlots: 10, paidUSD: 4.5e6 })] });
+    expect(assetValue(some) - assetValue(none)).toBe(4.5e6);
   });
 });

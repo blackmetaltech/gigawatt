@@ -2,9 +2,10 @@
 import { getItem } from '../data';
 import type { GameState } from '../types';
 import { SAVE_KEY, POWER_FEED_TYPES } from './actions/consts';
+import { FLOOR_UNIT_COST, HALL_SLOT_USD, START_HALL_SLOTS, hallPrice } from '../sim/property';
 
 /** Bump when GameState changes shape and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const DEFAULT_SLOT = 'main';
 const INDEX_KEY = 'gigawatt-saves';
 const slotKey = (slot: string) => (slot === DEFAULT_SLOT ? SAVE_KEY : `gigawatt-save-${slot}`);
@@ -30,6 +31,17 @@ const MIGRATIONS: Record<number, (g: GameState) => void> = {
     }
     g.stats ??= { contractsCompleted: 0, peakAccels: 0, slaMisses: 0, revenueTotal: 0, decommissioned: 0 };
     g.status ??= 'playing';
+  },
+  // v2 -> v3: halls record what the player paid (`paidUSD`, counted in net worth). Old saves did not, so rebuild it:
+  // every hall after the first was bought (shell + its slots; commissioned floor space is in rackSlots at the same per-slot price),
+  // the starting hall (hall-1, 40 slots) only counts what was added to it, and floor still on order counts at its price.
+  // board.baseNW is left alone: scores of old runs with purchased halls rise after loading, the board baseline does not move.
+  2: (g) => {
+    g.halls.forEach((h, i) => {
+      const bought = i === 0 ? Math.max(0, h.rackSlots - START_HALL_SLOTS) * HALL_SLOT_USD : hallPrice(h.rackSlots);
+      const pending = (h.expansions ?? []).reduce((n, e) => n + e.units * FLOOR_UNIT_COST, 0);
+      if (bought + pending > 0) h.paidUSD = bought + pending;
+    });
   },
 };
 

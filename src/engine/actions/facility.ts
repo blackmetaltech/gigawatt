@@ -4,7 +4,7 @@ import type { GameStore } from '../api';
 import { computePUE } from '../../sim/validate';
 import { HallState } from '../../types';
 import { POWER_FEED_TYPES, fail, ok, usd } from './consts';
-import { FLOOR_UNIT_COST, FLOOR_UNIT_SLOTS, floorCommissionMonths } from '../pricing';
+import { FLOOR_UNIT_COST, FLOOR_UNIT_SLOTS, floorCommissionMonths, hallPrice } from '../../sim/property';
 import type { Ctx } from './ctx';
 
 export const facilityActions = (c: Ctx): Partial<GameStore> => {
@@ -16,7 +16,7 @@ export const facilityActions = (c: Ctx): Partial<GameStore> => {
         if (!Number.isFinite(rackSlots)) return fail('Rack slots must be a number.');
         const slots = Math.floor(rackSlots);
         if (slots < 4 || slots > 200) return fail('A new hall starts with 4–200 rack slots; buy more floor space later in units.');
-        const cost = 2_000_000 + 250_000 * slots;
+        const cost = hallPrice(slots);
         if (cost > g.cash) return fail(`This hall costs $${usd(cost)} — not enough cash.`);
         g.cash -= cost;
         const id = `hall-${g.halls.length + 1}`;
@@ -32,6 +32,7 @@ export const facilityActions = (c: Ctx): Partial<GameStore> => {
           coolingEquip: {},
           racks: [],
           floorLoadKgPerRack: { air: 1500, rdhx: 1800, dlc: 2400, immersion: 3200 }[coolingClass] ?? 1500,
+          paidUSD: cost,
         };
         g.halls.push(hall);
         logln(
@@ -53,6 +54,7 @@ export const facilityActions = (c: Ctx): Partial<GameStore> => {
         g.cash -= cost;
         const readyMonth = g.month + floorCommissionMonths(n);
         (hall.expansions ??= []).push({ units: n, readyMonth });
+        hall.paidUSD = (hall.paidUSD ?? 0) + cost;
         logln(g, 'info', `Ordered ${n * FLOOR_UNIT_SLOTS} more rack positions for ${hall.name} ($${usd(cost)}). Slab, containment and fit-out finish in month ${readyMonth}.`);
         return ok(`${n * FLOOR_UNIT_SLOTS} slots ordered for ${hall.name}; commissioned ${readyMonth - g.month} months from now.`);
       }),
