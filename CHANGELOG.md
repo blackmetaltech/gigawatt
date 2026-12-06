@@ -10,6 +10,8 @@ All notable changes to GIGAWATT. Format follows [Keep a Changelog](https://keepa
 ### Fixed
 - The engine no longer dies on a malformed request line (`null`, a bare string, a non-array `args`): it answers with a `bad request` error and keeps serving.
 - A client that resets the loopback socket (Android and iOS mode) no longer ends the engine; that connection is dropped and the next client is served.
+- Tests no longer rewrite tracked files on a normal `vitest run`: golden files (`godot/tests/*_golden.json`, the trajectory file) are compared with the committed copies and fail on drift; only `WRITE_GOLDEN=1` rewrites them (one variable for all; `WRITE_GOLDEN=0` no longer counts as on). A missing trajectory golden file now fails instead of passing silently.
+- Removed `godot/data/*.json` (catalog, vendors, templates, systems) and the test that regenerated them: nothing in Godot, the scripts, the docs or the agent environment read them; the game gets its catalogue through the engine.
 - The site picker fits narrow windows and phones; Start and Back are always reachable.
 - Closing Save or Load without acting returns to the pause menu.
 - The tutorial's "let time pass" step says what it is waiting for and when it arrives.

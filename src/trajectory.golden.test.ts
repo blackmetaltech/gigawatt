@@ -1,5 +1,5 @@
 // Refactor safety net: full-game trajectories must stay bit-identical.
-// Regenerate deliberately with GOLDEN_UPDATE=1 when game rules change on purpose.
+// Regenerate deliberately with WRITE_GOLDEN=1 when game rules change on purpose.
 import { it, expect } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import * as E from './env/env';
@@ -25,6 +25,11 @@ it('trajectories are unchanged', () => {
     out[`idle-${seed}`] = run(idleAgent, seed, 24);
   }
   for (const id of ['gold-rush-2025', 'stress-campus']) if (SCENARIOS.some((s) => s.id === id)) out[`op-${id}`] = run(operatorAgent, 5, 12, id);
-  if (process.env.GOLDEN_UPDATE || !existsSync(FILE)) { writeFileSync(FILE, JSON.stringify(out)); return; }
+  // A missing file is a failure, not a reason to pass silently: the safety net would be gone.
+  if (process.env.WRITE_GOLDEN === '1') {
+    writeFileSync(FILE, JSON.stringify(out));
+    console.warn(`WRITE_GOLDEN: rewrote ${FILE}; review the diff and say so in the commit`);
+  }
+  expect(existsSync(FILE), `${FILE} is missing: run with WRITE_GOLDEN=1 and commit the file`).toBe(true);
   expect(out).toEqual(JSON.parse(readFileSync(FILE, 'utf8')));
 }, 300000);
