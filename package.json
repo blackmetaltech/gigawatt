@@ -6,6 +6,8 @@
   "scripts": {
     "bridge": "vite build -c vite.bridge.config.ts",
     "typecheck": "tsc --noEmit",
+    "check:sidecar": "bash scripts/check-sidecar.sh",
+    "check": "pnpm run typecheck && pnpm run check:sidecar && pnpm run test",
     "test": "vitest run",
     "test:interactions": "vitest run src/engine/interactions.test.ts"
   },

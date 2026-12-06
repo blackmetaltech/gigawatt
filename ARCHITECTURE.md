@@ -32,4 +32,6 @@
 2. `trajectory.golden.test.ts`: bit-exact full games (regenerate with `WRITE_GOLDEN=1` only for intended rule changes).
    A test run never writes into the repository: the golden files (`godot/tests/*_golden.json`, the trajectory file) are compared with the committed copies; only `WRITE_GOLDEN=1` (exactly `1`) rewrites them, and a missing trajectory file fails instead of being created.
 3. `src/playtest`: strategy personas + invariants + report (see README). New mechanics should be exercised by at least one persona.
-4. `GW_SMOKE` (Godot, headless): every screen builds, optionally across years of autoplay. Runs in CI.
+4. `GW_SMOKE` (Godot, headless): every screen builds, optionally across years of autoplay. Runs in the release workflow.
+
+Local gate before a push: `pnpm run check` (typecheck, `scripts/check-sidecar.sh` for the committed sidecar, vitest). Actions minutes are for release builds, so no workflow runs tests on push or pull request.

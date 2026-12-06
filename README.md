@@ -164,7 +164,11 @@ Rebuild the sidecar after changing the engine:
 pnpm install
 ./node_modules/.bin/vite build -c vite.bridge.config.ts   # -> godot/sidecar/bridge.mjs
 ./node_modules/.bin/vitest run                            # engine tests
+pnpm run check:sidecar                                    # committed sidecar == fresh build of src/ (fails if you forgot to rebuild)
+pnpm run check                                            # typecheck + sidecar check + engine tests, the whole local gate
 ```
+
+Tests run locally, before you push. GitHub Actions is used for release builds only (`release.yml`, tags and manual runs), not on every push or pull request; the same sidecar check runs there as a gate before a release is built.
 
 
 ## Data quality

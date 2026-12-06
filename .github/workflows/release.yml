@@ -21,6 +21,8 @@ jobs:
         with: { node-version: 22 }
       - run: pnpm install --frozen-lockfile
       - run: ./node_modules/.bin/tsc --noEmit
+      - name: Committed engine sidecar matches src (run `pnpm run bridge` and commit)
+        run: pnpm run check:sidecar
       - name: Interaction graph (engine follows docs/INTERACTIONS.md)
         run: pnpm run test:interactions
       - run: ./node_modules/.bin/vitest run --exclude src/engine/interactions.test.ts
