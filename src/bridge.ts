@@ -11,13 +11,22 @@ if (saveDir) useFileStorage(saveDir);   // save directory handed over by the God
 // The socket mode is for hosts that cannot spawn processes and pipe their stdio (Android, iOS: the engine runs in-process in an embedded Node).
 const portArg = process.argv.indexOf('--port');
 const port = Number(portArg > 0 ? process.argv[portArg + 1] : process.env.GW_ENGINE_PORT ?? 0);
-const serve = (input: any, write: (s: string) => void) =>
-  createInterface({ input }).on('line', (line) => {
+const serve = (input: any, write: (s: string) => void, onError?: () => void) => {
+  const rl = createInterface({ input });
+  // readline re-emits its input's 'error' on the interface itself; without a listener here that ends the process.
+  if (onError) rl.on('error', onError);
+  return rl.on('line', (line) => {
     let req: any;
     try { req = JSON.parse(line); } catch { return; }
     write(JSON.stringify(handle(req)) + '\n');
   });
+};
 if (port > 0) {
   const { createServer } = await import('node:net');
-  createServer((sock: any) => { sock.setNoDelay(true); serve(sock, (l) => sock.write(l)); }).listen(port, '127.0.0.1', () => process.stderr.write(`engine listening on 127.0.0.1:${port}\n`));
+  createServer((sock: any) => {
+    // A client that resets or vanishes emits 'error' on its socket; unhandled, that ends the process and every other session with it.
+    const drop = () => sock.destroy();
+    sock.on('error', drop);
+    sock.setNoDelay(true); serve(sock, (l) => sock.write(l), drop);
+  }).listen(port, '127.0.0.1', () => process.stderr.write(`engine listening on 127.0.0.1:${port}\n`));
 } else serve(process.stdin, (l) => process.stdout.write(l));

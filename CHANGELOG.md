@@ -8,6 +8,8 @@ All notable changes to GIGAWATT. Format follows [Keep a Changelog](https://keepa
 - **Website overhaul.** New home page: a calmer graphite-and-amber look, the hall in the hero, and the features told as six illustrated steps. The wiki is restyled to match.
 
 ### Fixed
+- The engine no longer dies on a malformed request line (`null`, a bare string, a non-array `args`): it answers with a `bad request` error and keeps serving.
+- A client that resets the loopback socket (Android and iOS mode) no longer ends the engine; that connection is dropped and the next client is served.
 - The site picker fits narrow windows and phones; Start and Back are always reachable.
 - Closing Save or Load without acting returns to the pause menu.
 - The tutorial's "let time pass" step says what it is waiting for and when it arrives.

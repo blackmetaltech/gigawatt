@@ -11979,8 +11979,8 @@ function assignFromRacks(st2, contractId, rackIds) {
   if (!rackIds.length) return { ok: false, message: "Pick at least one online rack." };
   const g = G$3();
   const placed2 = g.halls.flatMap((h) => h.racks);
-  const bad = rackIds.filter((id) => placed2.find((p) => p.id === id)?.status !== "online");
-  if (bad.length) return { ok: false, message: "All chosen racks must be online (commissioned)." };
+  const bad2 = rackIds.filter((id) => placed2.find((p) => p.id === id)?.status !== "online");
+  if (bad2.length) return { ok: false, message: "All chosen racks must be online (commissioned)." };
   if (!g.activeContracts.some((a2) => a2.contract.id === contractId)) {
     const a2 = st2.acceptContract(contractId);
     if (!a2.ok) return a2;
@@ -13776,8 +13776,15 @@ function env(name, a) {
       return void 0;
   }
 }
+function bad(base2, detail) {
+  return { ...base2, ok: false, error: "bad request: " + detail };
+}
+const hasArgs = (req) => req.args !== void 0 && !Array.isArray(req.args);
 function handle(req) {
-  const base2 = { id: req.id };
+  const base2 = { id: typeof req?.id === "number" ? req.id : void 0 };
+  if (req === null || typeof req !== "object" || Array.isArray(req)) return bad(base2, "expected a request object");
+  if (req.fn !== void 0 && typeof req.fn !== "string") return bad(base2, "fn must be a string");
+  if (hasArgs(req)) return bad(base2, "args must be an array");
   try {
     switch (req.fn) {
       case "init":
@@ -13810,20 +13817,26 @@ const saveDir = process.argv.slice(2).find((a, i, all) => !a.startsWith("--") &&
 if (saveDir) useFileStorage(saveDir);
 const portArg = process.argv.indexOf("--port");
 const port = Number(portArg > 0 ? process.argv[portArg + 1] : process.env.GW_ENGINE_PORT ?? 0);
-const serve = (input, write) => createInterface({ input }).on("line", (line) => {
-  let req;
-  try {
-    req = JSON.parse(line);
-  } catch {
-    return;
-  }
-  write(JSON.stringify(handle(req)) + "\n");
-});
+const serve = (input, write, onError) => {
+  const rl = createInterface({ input });
+  if (onError) rl.on("error", onError);
+  return rl.on("line", (line) => {
+    let req;
+    try {
+      req = JSON.parse(line);
+    } catch {
+      return;
+    }
+    write(JSON.stringify(handle(req)) + "\n");
+  });
+};
 if (port > 0) {
   const { createServer } = await import("node:net");
   createServer((sock) => {
+    const drop = () => sock.destroy();
+    sock.on("error", drop);
     sock.setNoDelay(true);
-    serve(sock, (l) => sock.write(l));
+    serve(sock, (l) => sock.write(l), drop);
   }).listen(port, "127.0.0.1", () => process.stderr.write(`engine listening on 127.0.0.1:${port}
 `));
 } else serve(process.stdin, (l) => process.stdout.write(l));
