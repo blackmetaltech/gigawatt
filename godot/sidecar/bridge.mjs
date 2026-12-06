@@ -13653,7 +13653,13 @@ function offerMoney(g, c) {
   const opts = buildOptions({ ...g }, c).filter((o2) => o2.powerMo > 0);
   const cheapest = [...opts].sort((a, b) => a.cost - b.cost)[0];
   const powerMo = cheapest ? cheapest.powerMo : c.kind === "training" ? c.minAccelerators * 1.05 * 1.3 * 730 * g.utilityUSDPerKWh : monthly * 0.05;
-  return { monthly: Math.round(monthly), total: Math.round(monthly * c.durationMonths), powerMo: Math.round(powerMo), profitMo: Math.round(monthly - powerMo) };
+  return {
+    monthly: Math.round(monthly),
+    total: Math.round(monthly * c.durationMonths),
+    powerMo: Math.round(powerMo),
+    profitMo: Math.round(monthly - powerMo),
+    perExtraAcceleratorMo: c.kind === "training" ? Math.round(c.pricePerAccelHour * 730) : 0
+  };
 }
 const previewQueries = {
   fleet: () => fleetOf(G$1()),

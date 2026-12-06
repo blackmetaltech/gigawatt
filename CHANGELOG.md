@@ -12,6 +12,7 @@ All notable changes to GIGAWATT. Format follows [Keep a Changelog](https://keepa
 ### Removed
 - Three Godot test scripts (`tests/test_sim.gd`, `test_market.gd`, `test_save.gd`) and five orphaned `.uid` files. The scripts tested the Godot-side simulation that was replaced by the TypeScript engine sidecar on 2026-11-01 and have failed to parse since.
 - Added an engine-side save/load round-trip test (`src/engine/savefile.test.ts`) in place of `test_save.gd`: save, load, state equal, and both runs continue identically.
+- Customers: a training contract's card says how it pays. "At full size" suggested the job had a fixed size; the engine pays for every GPU in the assigned clusters. The card now gives the monthly figure at the minimum, the price of each extra GPU assigned, and the total over the term at the minimum. The collapsed row says "at N GPUs" too, so the minimum-size figure is not read as the pay.
 
 ### Fixed
 - The engine no longer dies on a malformed request line (`null`, a bare string, a non-array `args`): it answers with a `bad request` error and keeps serving.

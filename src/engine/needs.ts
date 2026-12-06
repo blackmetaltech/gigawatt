@@ -149,13 +149,15 @@ export function needsOf(g: GameState): Need[] {
   return out;
 }
 
-export interface OfferMoney { monthly: number; total: number; powerMo: number; profitMo: number }
+export interface OfferMoney { monthly: number; total: number; powerMo: number; profitMo: number; /** Training only: what each accelerator assigned beyond the minimum adds to a month's bill. */ perExtraAcceleratorMo?: number }
 
-/** What an offer pays at full size and roughly what it costs to power, so players can compare offers by profit. */
+/** What an offer pays at its minimum size and roughly what it costs to power, so players can compare offers by profit.
+ *  A training contract is billed for every accelerator in the assigned clusters, so a larger cluster earns more than `monthly`. */
 export function offerMoney(g: GameState, c: Contract): OfferMoney {
   const monthly = c.kind === 'training' ? c.minAccelerators * c.pricePerAccelHour * 730 : ((c.tokensPerSec * 730 * 3600) / 1e6) * c.pricePerMTok;
   const opts = buildOptions({ ...g, availableContracts: [] } as GameState, c).filter((o) => o.powerMo > 0);
   const cheapest = [...opts].sort((a, b) => a.cost - b.cost)[0];
   const powerMo = cheapest ? cheapest.powerMo : c.kind === 'training' ? c.minAccelerators * 1.05 * 1.3 * 730 * g.utilityUSDPerKWh : monthly * 0.05;
-  return { monthly: Math.round(monthly), total: Math.round(monthly * c.durationMonths), powerMo: Math.round(powerMo), profitMo: Math.round(monthly - powerMo) };
+  return { monthly: Math.round(monthly), total: Math.round(monthly * c.durationMonths), powerMo: Math.round(powerMo), profitMo: Math.round(monthly - powerMo),
+    perExtraAcceleratorMo: c.kind === 'training' ? Math.round(c.pricePerAccelHour * 730) : 0 };
 }
