@@ -1,5 +1,6 @@
 // GIGAWATT engine — contracts actions. Generated from the former store.ts monolith.
 import { assignFromRacks, startProject, stepAllProjects } from '../../autopilot';
+import { assignedAccelerators } from '../../sim/economy';
 import { clusterShareUsed } from '../../contractfit';
 import type { GameStore } from '../api';
 import { getItem } from '../../data';
@@ -117,7 +118,11 @@ export const contractsActions = (c: Ctx): Partial<GameStore> => {
         ac.startMonth = g.month;
         const names = ids.map((id) => g.clusters.find((x) => x.id === id)?.name ?? id).join(' + ');
         logln(g, 'good', `${contract.customer} (${contract.model.name}) now served by ${names}.`);
-        return ok(`Serving ${contract.customer}.`, issues);
+        // teach: the contract has a size; accelerators beyond it still consume power and staff but are not billed
+        const note = contract.kind === 'training' && assignedAccelerators(g, ac) > contract.minAccelerators
+          ? ` ${usd(assignedAccelerators(g, ac) - contract.minAccelerators)} of the ${usd(assignedAccelerators(g, ac))} assigned accelerators are beyond the contract's size of ${usd(contract.minAccelerators)}: they are not billed.`
+          : '';
+        return ok(`Serving ${contract.customer}.${note}`, issues);
       }),
 
     unassignContract: (contractId) =>

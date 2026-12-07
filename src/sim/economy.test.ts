@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   monthlyOpex, monthlyDepreciation, monthlyInterest, loanMonthlyPayment,
-  contractRevenue, estimateCapexBasis,
+  contractRevenue, estimateCapexBasis, billableAccelerators,
 } from './economy';
 import { getItem } from '../data';
 import type { ActiveContract, GameState, HallState, InferenceContract, TrainingContract } from '../types';
@@ -134,6 +134,21 @@ describe('contractRevenue', () => {
     expect(r.slaMet).toBe(true);
     expect(r.penaltyUSD).toBe(0);
     expect(r.netUSD).toBeCloseTo(GROSS_TRAIN, 6);
+  });
+
+  it('pays for the size of the contract, not for accelerators beyond it', () => {
+    // the contract card promises "256+ GPUs at $2.50/GPU-hr, about $467k a month"; a bigger cluster must not multiply that
+    expect(contractRevenue(active(train), { accelerators: 736, availability: 0.995 }).grossUSD).toBeCloseTo(GROSS_TRAIN, 6);
+    expect(contractRevenue(active(train), { accelerators: 257, availability: 0.995 }).grossUSD).toBeCloseTo(GROSS_TRAIN, 6);
+    expect(contractRevenue(active(train), { accelerators: 128, availability: 0.995 }).grossUSD).toBeCloseTo(GROSS_TRAIN / 2, 6); // fewer than the size: paid for what is online
+    expect(contractRevenue(active(train), { accelerators: 736, availability: 0.995 }).netUSD).toBe(contractRevenue(active(train), { accelerators: 256, availability: 0.995 }).netUSD);
+  });
+
+  it('billableAccelerators is the one rule for what a training contract pays for', () => {
+    expect(billableAccelerators(train, 256)).toBe(256);
+    expect(billableAccelerators(train, 5936)).toBe(256);
+    expect(billableAccelerators(train, 0)).toBe(0);
+    expect(billableAccelerators(train, -5)).toBe(0);
   });
 
   it('bills proportionally and penalizes per 1% under SLA', () => {
