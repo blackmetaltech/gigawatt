@@ -136,10 +136,38 @@ static func tier() -> Dictionary:
 			if p.size() == 2 and d.has(p[0]): d[p[0]] = (float(p[1]) if "." in p[1] else (int(p[1]) if p[1].is_valid_int() else p[1])) if not (d[p[0]] is bool) else (p[1] == "1")
 	return d
 
+## The launcher's graphics profile (BM.settings, set from --bm-* and BLACKMETAL_PROFILE) is only the DEFAULT: it seeds the graphics values
+## until the player changes one of them in the game and it is saved; after that settings.cfg wins and the launcher is ignored.
+static var gfx_chosen := false
+static var _seed := {}
+
+static func _bm_settings() -> Dictionary:
+	var ml := Engine.get_main_loop()
+	var bm: Node = (ml as SceneTree).root.get_node_or_null("BM") if ml is SceneTree else null
+	return bm.settings if bm != null and bm.get("settings") is Dictionary else {}
+
+static func _seed_from_launcher() -> void:
+	var b := _bm_settings()
+	var q := {"low": 1, "medium": 2, "high": 3, "ultra": 4}
+	if b.has("quality") and q.has(str(b.quality)): preset = q[str(b.quality)]
+	if b.has("render_scale") and float(b.render_scale) > 0.0: render_scale = clampf(float(b.render_scale), 0.25, 1.0)
+	if b.has("vsync"): vsync = 1 if int(b.vsync) != 0 else 0
+	if b.has("fps_cap") and int(b.vsync if b.has("vsync") else 1) == 0: fps_cap = maxi(0, int(b.fps_cap))
+	var args := OS.get_cmdline_args()
+	if "--windowed" in args or "-w" in args: window_mode = 0
+	elif "--fullscreen" in args or "-f" in args: window_mode = 1
+	_seed = _gfx()
+
+static func _gfx() -> Dictionary:
+	return {"preset": preset, "render_scale": render_scale, "vsync": vsync, "fps_cap": fps_cap, "window_mode": window_mode}
+
 static func load_all() -> void:
 	detect()
 	var c := ConfigFile.new()
-	if c.load(PATH) != OK: return
+	var text := BmSave.read_text(PATH)   # the file, or its newest readable backup
+	if text == "" or c.parse(text) != OK:
+		_seed_from_launcher()
+		return
 	volume = clampf(float(c.get_value("a", "volume", 0.8)), 0.0, 1.0)
 	music_volume = clampf(float(c.get_value("a", "music_volume", 0.7)), 0.0, 1.0); sfx_volume = clampf(float(c.get_value("a", "sfx_volume", 0.9)), 0.0, 1.0); music_mode = str(c.get_value("a", "music_mode", "auto"))
 	ui_scale = clampf(float(c.get_value("a", "ui_size", 1.0)), 0.7, 2.0)   # relative to auto (older files stored an absolute "ui_scale": ignored)
@@ -152,15 +180,21 @@ static func load_all() -> void:
 	preset = int(c.get_value("a", "preset", -1)); render_scale = float(c.get_value("a", "render_scale", 0.0))
 	window_mode = clampi(int(c.get_value("a", "window_mode", 1)), 0, 2); vsync = clampi(int(c.get_value("a", "vsync", 1)), 0, 2); fps_cap = int(c.get_value("a", "fps_cap", 0))
 	muted = bool(c.get_value("a", "muted", false)); tutorial = str(c.get_value("a", "tutorial", "on")); tutorial_step = int(c.get_value("a", "tutorial_step", 0))
+	# files from before gfx_chosen existed: any non-default graphics value was the player's
+	gfx_chosen = bool(c.get_value("a", "gfx_chosen", preset != -1 or render_scale != 0.0 or vsync != 1 or fps_cap != 0 or window_mode != 1))
+	if not gfx_chosen: _seed_from_launcher()
 
 static func save_all() -> void:
+	var defaults := {"preset": -1, "render_scale": 0.0, "vsync": 1, "fps_cap": 0, "window_mode": 1}
+	if not gfx_chosen and _gfx() != (defaults if _seed.is_empty() else _seed): gfx_chosen = true   # the player changed a graphics option
 	var c := ConfigFile.new()
+	var w := _gfx() if gfx_chosen else defaults   # still the launcher's default: write the game's own defaults, not the seeded values
 	c.set_value("a", "volume", volume); c.set_value("a", "music_volume", music_volume); c.set_value("a", "sfx_volume", sfx_volume); c.set_value("a", "music_mode", music_mode)
 	c.set_value("a", "muted", muted); c.set_value("a", "ui_size", ui_scale); c.set_value("a", "text_boost", text_boost)
 	c.set_value("a", "colorblind", colorblind); c.set_value("a", "reduced_motion", reduced_motion); c.set_value("a", "high_contrast", high_contrast)
-	c.set_value("a", "theme", theme); c.set_value("a", "layout", layout); c.set_value("a", "drawer_frac", drawer_frac); c.set_value("a", "gpu", gpu); c.set_value("a", "site_seen", site_seen); c.set_value("a", "site_last", site_last); c.set_value("a", "preset", preset); c.set_value("a", "render_scale", render_scale); c.set_value("a", "window_mode", window_mode); c.set_value("a", "vsync", vsync); c.set_value("a", "fps_cap", fps_cap)
-	c.set_value("a", "tutorial", tutorial); c.set_value("a", "tutorial_step", tutorial_step)
-	c.save(PATH)
+	c.set_value("a", "theme", theme); c.set_value("a", "layout", layout); c.set_value("a", "drawer_frac", drawer_frac); c.set_value("a", "gpu", gpu); c.set_value("a", "site_seen", site_seen); c.set_value("a", "site_last", site_last); c.set_value("a", "preset", w.preset); c.set_value("a", "render_scale", w.render_scale); c.set_value("a", "window_mode", w.window_mode); c.set_value("a", "vsync", w.vsync); c.set_value("a", "fps_cap", w.fps_cap)
+	c.set_value("a", "tutorial", tutorial); c.set_value("a", "tutorial_step", tutorial_step); c.set_value("a", "gfx_chosen", gfx_chosen)
+	BmSave.write_text(PATH, c.encode_to_text())   # atomic, with three backups (the old c.save could leave a torn file)
 
 ## UI scale actually used (the window's content_scale_factor): the automatic size for this screen and layout, times the player's
 ## UI size and text boost, limited so the logical viewport never gets smaller than the layout needs. Monotonic in both sliders.

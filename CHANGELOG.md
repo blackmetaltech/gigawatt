@@ -4,6 +4,9 @@ All notable changes to GIGAWATT. Format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Added
+- **Safer saves, and a way to move them.** The BLACKMETAL kit (`godot/addons/blackmetal`) is now part of the game: Settings has a **Saves** button to export every save to one `.bmsave` file, import it on another computer, or go back to an automatic snapshot. Saves and `settings.cfg` are written to a temp file, flushed, backed up (`.bak1`..) and renamed into place, a damaged file is restored from its backup at start, and a launch screen shows the studio banner. Graphics values passed by the BLACKMETAL launcher (`--bm-*`) are now only the default on a first run: once you change a graphics option in the game, your choice wins.
+
 ### Changed
 - **Website overhaul.** New home page: a calmer graphite-and-amber look, the hall in the hero, and the features told as six illustrated steps. The wiki is restyled to match.
 - **Net worth counts the halls and floor space you paid for.** A hall you build is carried at what it cost (shell plus every rack slot), and floor space you buy counts from the day you order it. Before, building a hall or buying floor lowered net worth by the full price for the rest of the game, although net worth is the score, four missions and the agent reward. Property you were given is not an asset: the hall every game starts with, and halls a scenario hands over, count 0, so a new game has the same net worth and the same board baseline and yearly revenue targets as before. Property is carried at cost, not written down like plant (0.6) and stock (0.8): equipment ages out, land and buildings are not written down in this model. Net worth ratings are easier to reach with the same play when you build halls; whether the rating thresholds should move is an open question.

@@ -1400,6 +1400,7 @@ func _set_display(vb: VBoxContainer) -> void:
 	vb.add_child(ui_note); ui_note_upd.call()
 	vb.add_child(Kit.label("%s\n%s" % [Settings.adapter, "%s · %s" % [RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_current_rendering_method()]], 14, Kit.DIM, true))
 	vb.add_child(Kit.btn("Copy diagnostics (for bug reports)", func(): DisplayServer.clipboard_set(Settings.diagnostics(get_window())); toast("Diagnostics copied to the clipboard.", "good"), "", 15))
+	vb.add_child(Kit.btn("Saves: export, import, go back to a snapshot", func(): BmSavesPanel.open(self), "", 15))
 
 func _set_graphics(vb: VBoxContainer) -> void:
 	var names := ["Auto (%s)" % Settings.TIER_NAMES[Settings.detected]]; names.append_array(Settings.TIER_NAMES)

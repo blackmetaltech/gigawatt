@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { useFileStorage } from './headless-shim';
 import { writeSlot, readSlot, listSaves } from './persistence';
 import { handle } from './protocol';
@@ -54,5 +55,21 @@ describe('save and load round trip through the protocol', () => {
     play(10); const resumed = JSON.stringify(act('nextMonth').game);
     expect(resumed).toBe(original);                         // and the future is the same as the original run's
     expect(original).not.toBe(saved);                       // the continuation did change something
+  });
+});
+
+describe('atomic save files', () => {
+  it('keeps the previous version as .bak1, leaves no temp file, and reads the backup when the file is damaged', () => {
+    const dir = `/tmp/gw-atomic-${Date.now()}`;
+    expect(useFileStorage(dir)).toBe(true);
+    localStorage.setItem('k', JSON.stringify({ v: 1 }));
+    expect(existsSync(`${dir}/k.json.bak1`)).toBe(false);
+    localStorage.setItem('k', JSON.stringify({ v: 2 }));
+    expect(JSON.parse(readFileSync(`${dir}/k.json.bak1`, 'utf8')).v).toBe(1);
+    expect(readdirSync(dir).filter((n) => n.endsWith('.tmp'))).toEqual([]);
+    writeFileSync(`${dir}/k.json`, '{"v":');                       // a torn write from an older version
+    expect(JSON.parse(localStorage.getItem('k')!).v).toBe(1);      // falls back to the backup
+    localStorage.removeItem('k');
+    expect(localStorage.getItem('k')).toBeNull();                   // a removed save stays removed
   });
 });

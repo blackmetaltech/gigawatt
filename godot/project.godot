@@ -13,6 +13,10 @@ boot_splash/image="res://assets/brand/splash.png"
 boot_splash/fullsize=false
 boot_splash/use_filter=true
 
+[autoload]
+
+BM="*res://addons/blackmetal/bm.gd"
+
 [display]
 window/size/viewport_width=1920
 window/size/viewport_height=1080

@@ -29,6 +29,8 @@ The campaign runs Dec 2020 → Dec 2028. An **investor board** (Margaux Vance, D
 
 Saves are versioned and stored in your user data folder: three slots plus a monthly autosave, and quitting saves automatically. Continue on the title screen resumes exactly where you left off, including the tutorial.
 
+Saves are written atomically with backups, and a damaged file is restored from its backup at start. **Settings ▸ Saves** exports all saves and settings to one `.bmsave` file, imports one (your current saves are snapshotted first), or goes back to an automatic snapshot. After an import, return to the title screen and Continue to load it.
+
 The Overview opens with a **Needs you now** card, the one thing worth doing next. A fresh game shows Overview, Customers and Supply; Facility, Operations, the Design Lab, the Supercomputer builder and the Codex appear as you need them (Tycoon mode shows everything from the start).
 
 **Sound.** Every button, purchase and alarm has its own synthesised cue (banknote rustle and a till bell for buying, coin cascade for selling, fanfares for missions and launches), and a catalog of six long, bass-heavy tracks (lo-fi hip-hop, dub techno, trip-hop, ambient, future garage, dark ambient) that follows the game: lo-fi on the title, a rotating mix while you build, a dark ambient track when something fails. The datacenter hum grows with the hall and gets brighter with liquid cooling. Music, effects and master volume, and a fixed music style, are in Settings. All audio is synthesised by `tools/audio/generate.py` (numpy, scipy, ffmpeg), so there are no samples and no licensing.
