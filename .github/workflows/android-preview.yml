@@ -29,8 +29,9 @@ jobs:
       - name: Android SDK/NDK
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platform-tools" "build-tools;35.0.1" "platforms;android-35" "cmake;3.10.2.4988404" "ndk;28.1.13356709"
+          SM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1); echo "SM=$SM"
+          yes | $SM --licenses >/dev/null || true
+          $SM "platform-tools" "build-tools;35.0.1" "platforms;android-35" "cmake;3.10.2.4988404" "ndk;28.1.13356709"
           ls $ANDROID_HOME/ndk
       - name: Godot editor settings
         run: |
