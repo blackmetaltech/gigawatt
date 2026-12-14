@@ -52,8 +52,8 @@ jobs:
       - name: Native libs (nodejs-mobile + JNI shim)
         env:
           ABIS: arm64-v8a
-          ANDROID_NDK_ROOT: ${{ env.ANDROID_HOME }}/ndk/28.1.13356709
         run: |
+          export ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/28.1.13356709
           godot --headless --path godot --import || true
           bash scripts/build-android-native.sh
       - name: Export APK
