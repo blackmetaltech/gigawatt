@@ -4,6 +4,12 @@ All notable changes to GIGAWATT. Format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-19 (alpha 7)
+
+Adds the BLACKMETAL kit and an Android port. The Android build is a preview-quality port: debug-signed, sideload only, arm64-v8a only, tested by the owner on one phone.
+
+Everything below under Added, Changed, Removed and Fixed that was listed as Unreleased is part of this release, including: BLACKMETAL kit saves with export/import, launch options and a splash screen; the mobile port (safe area, Back and focus handling, touch rework); a new app icon; and an iOS engine spike (not shipped).
+
 ### Added
 - **Safer saves, and a way to move them.** The BLACKMETAL kit (`godot/addons/blackmetal`) is now part of the game: Settings has a **Saves** button to export every save to one `.bmsave` file, import it on another computer, or go back to an automatic snapshot. Saves and `settings.cfg` are written to a temp file, flushed, backed up (`.bak1`..) and renamed into place, a damaged file is restored from its backup at start, and a launch screen shows the studio banner. Graphics values passed by the BLACKMETAL launcher (`--bm-*`) are now only the default on a first run: once you change a graphics option in the game, your choice wins.
 

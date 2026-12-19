@@ -3,6 +3,8 @@ on:
   push:
     branches: [claude/android-apk]
   workflow_dispatch:
+    inputs:
+      release_tag: { description: 'attach the APK to this existing release instead of making a pre-release', default: '' }
 
 env:
   GODOT_VERSION: 4.7.2
@@ -72,7 +74,17 @@ jobs:
           (cd out && sha256sum $n > $n.sha256 && cat $n.sha256)
       - uses: actions/upload-artifact@v4
         with: { name: android-apk, path: out/* }
+      - name: Attach to release
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v=${{ inputs.release_tag }}
+          cd out && for f in *.apk; do cp $f ${GAME}-${v#v}-android-debug.apk; done
+          sha256sum ${GAME}-${v#v}-android-debug.apk > ${GAME}-${v#v}-android-debug.apk.sha256
+          gh release upload $v ${GAME}-${v#v}-android-debug.apk ${GAME}-${v#v}-android-debug.apk.sha256 --clobber
       - name: Pre-release
+        if: ${{ inputs.release_tag == '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
