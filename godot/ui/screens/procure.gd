@@ -137,25 +137,24 @@ func _planner(root: Control) -> void:
 	var lr := Kit.cols2(root)   # one scrolling column: the drawer is too narrow for three
 	# --- step 1: the platform showroom (turntable rack + overlay card) and a one-row carousel
 	var c1: VBoxContainer = lr[0]
-	c1.add_child(Kit.chip("1 · PLATFORM", Kit.accent, 13))
+	c1.add_child(Kit.section("1 · Pick a platform"))
 	_showroom(c1, platforms, t, f, checks)
 	# --- column 2: description, how many, how to buy
 	var c2: VBoxContainer = lr[0]
-	if Layout.phone:
-		var mp := Kit.fold_panel("More: how this works", "p_help", folds, func(): refresh(), false, c2, true)
+	if true:   # the explanation is one tap away on every layout
+		var mp := Kit.fold_panel("How this works", "p_help", folds, func(): refresh(), false, c2, true)
 		mp[1].add_child(Kit.label("Pick a platform, say how many accelerators you want, then choose DIY (cheapest), OEM, or turnkey (priciest, fastest). Check the hall can feed and cool it before you order.", 13, Kit.DIM, true)); mp[1].add_child(Kit.terms_tip(app))
 	else: c2.add_child(Kit.tip("Pick a platform (a GPU generation, pre-engineered), say how many accelerators you want, then choose DIY (cheapest, you integrate), an OEM rack, or a turnkey one (priciest, fastest). Check the hall can feed and cool it before you order."))
-	if not Layout.phone: c2.add_child(Kit.terms_tip(app))
 	var pa := Kit.panel(plat, false, c2)
-	if Layout.phone:
+	if true:
 		pa[1].add_child(Kit.label(str(t.codex.summary), 14, Kit.TX, true))
-		var mx := Kit.fold_panel("More: details", "p_more", folds, func(): refresh(), false, pa[1], true)
+		var mx := Kit.fold_panel("More about this platform", "p_more", folds, func(): refresh(), false, pa[1], true)
 		mx[1].add_child(Kit.label(t.codex.explain, 13, Kit.DIM, true))
 		mx[1].add_child(Kit.stats([["Accel / rack", str(int(f.accels))], ["Scale-up", str(int(f.scaleUp))], ["Memory / rack", "%s TB" % Kit.num(f.memGB / 1000.0, 1)], ["Power / rack", "%d kW" % int(f.kWPerRack)]], 2))
 	else:
 		pa[1].add_child(Kit.label(t.codex.explain, 14, Kit.TX, true))
 		pa[1].add_child(Kit.stats([["Accel / rack", str(int(f.accels))], ["Scale-up", str(int(f.scaleUp))], ["Memory / rack", "%s TB" % Kit.num(f.memGB / 1000.0, 1)], ["Power / rack", "%d kW" % int(f.kWPerRack)]]))
-	var ph := Kit.panel("2 · How many accelerators?", false, c2)
+	c2.add_child(Kit.section("2 · How many")); var ph := Kit.panel("", false, c2)
 	# whole racks only: the slider runs from 1 rack to 64 racks of this platform; − / + step one rack; the number is the accelerator count
 	var per := maxi(1, int(f.accels))
 	var vr := HBoxContainer.new(); vr.add_theme_constant_override("separation", 10); ph[1].add_child(vr)
@@ -173,8 +172,8 @@ func _planner(root: Control) -> void:
 	if not Layout.touch:
 		var pb := Kit.btn("+", func(): want = clampi(racks + 1, 1, 64) * per; app.sfx("click"); refresh(), "", 18); pb.disabled = racks >= 64; hr.add_child(pb)
 	var pf: float = f.tflopsFp8 if f.tflopsFp8 > 0 else f.tflopsBf16
-	ph[1].add_child(Kit.label(("= %d rack%s · %s PFLOPS · %d kW" % [racks, "s" if racks > 1 else "", Kit.num(racks * pf / 1000.0, 1), int(racks * f.kWPerRack)]) if Layout.phone else "= %d rack%s · %s PFLOPS %s · %s TB memory · %d kW" % [racks, "s" if racks > 1 else "", Kit.num(racks * pf / 1000.0, 1), "FP8" if f.tflopsFp8 > 0 else "BF16", Kit.num(racks * f.memGB / 1000.0, 1), int(racks * f.kWPerRack)], 14, Kit.DIM, true))
-	var pt := Kit.panel("3 · How do you want to buy it?", false, c2)
+	ph[1].add_child(Kit.label(("= %d rack%s · %s PFLOPS · %d kW" % [racks, "s" if racks > 1 else "", Kit.num(racks * pf / 1000.0, 1), int(racks * f.kWPerRack)]) if true else "= %d rack%s · %s PFLOPS %s · %s TB memory · %d kW" % [racks, "s" if racks > 1 else "", Kit.num(racks * pf / 1000.0, 1), "FP8" if f.tflopsFp8 > 0 else "BF16", Kit.num(racks * f.memGB / 1000.0, 1), int(racks * f.kWPerRack)], 14, Kit.DIM, true))
+	c2.add_child(Kit.section("3 · How to buy it")); var pt := Kit.panel("", false, c2)
 	var tg := GridContainer.new(); tg.columns = 1 if Layout.phone else 3; tg.add_theme_constant_override("h_separation", 10); tg.add_theme_constant_override("v_separation", 10); pt[1].add_child(tg)
 	for x in ts:
 		var qq: Dictionary = b.q("quote", [x.id, racks]); var on2: bool = x.id == t.id
@@ -183,27 +182,30 @@ func _planner(root: Control) -> void:
 		tv.add_child(Kit.label(TIER[x.tier][0], 13, Kit.CY))
 		var tname: String = x.name if x.tier == "turnkey" else (("%s rack" % x.integrator.capitalize()) if x.tier == "oem" else TIER[x.tier][1])
 		tv.add_child(Kit.label(tname, 14, Kit.TX, true)); tv.add_child(Kit.label(Kit.usd(qq.cost), 18, Kit.CY))
-		tv.add_child(Kit.label("%d mo lead · +%d%%" % [qq.lead, int(round(x.premium * 100.0))], 12, Kit.DIM)); if not Layout.phone: tv.add_child(Kit.label(x.tagline, 12, Kit.TX, true))
+		tv.add_child(Kit.label("%d mo lead · +%d%%" % [qq.lead, int(round(x.premium * 100.0))], 12, Kit.DIM)); 
 		var tb := Button.new(); tb.flat = true; tb.set_anchors_preset(Control.PRESET_FULL_RECT); tb.focus_mode = Kit.focus_mode(); tb.pressed.connect(func(): tier_sel = x.id; app.sfx("click"); refresh()); tc.add_child(tb)
 		tg.add_child(tc)
-	if not Layout.phone: pt[1].add_child(Kit.label("⚖  " + t.codex.tradeoffs[0], 13, Kit.DIM, true))
 	# --- column 3: hall check, BOM, order
 	var c3: VBoxContainer = lr[0]
-	var hc := Kit.panel("4 · Does your hall have room?", true, c3)
-	for c in checks: hc[1].add_child(Kit.issue("info" if c.ok else "error", "✓ OK · %s" % c.label if c.ok else "✗ Action needed · %s" % c.label, "" if (Layout.phone and c.ok) else c.detail))
-	hc[1].add_child(Kit.btn("Open Build →", func(): app.go("facility"), "", 14))
-	var bm := Kit.panel("Bill of materials · %d rack%s" % [racks, "s" if racks > 1 else ""], false, c3)
+	c3.add_child(Kit.section("4 · Order"))
+	var bad: Array = checks.filter(func(c): return not c.ok)   # a hall that can take the order says so in one line; only problems get a card
+	if bad.is_empty(): c3.add_child(Kit.label("✓  Your hall has the power, cooling and space for this.", 14, Kit.GR, true))
+	else:
+		var hc := Kit.panel("Your hall cannot take this yet", true, c3)
+		for c in bad: hc[1].add_child(Kit.issue("error", str(c.label), c.detail))
+		hc[1].add_child(Kit.btn("Open Facility →", func(): app.go("facility"), "", 14))
+	var bm := Kit.panel("", false, c3)
 	var rows := []
 	for l in q.lines: rows.append(["%d× %s" % [l.n, l.name], Kit.label(Kit.usd(l.total), 14, Kit.TX)])
 	var tbl := Kit.table(["Part", "Cost"], rows)
-	if Layout.phone:
+	if true:
 		var bf := Kit.fold_panel("Parts list (%d)" % rows.size(), "p_bom", folds, func(): refresh(), false, bm[1], true); bf[1].add_child(tbl)
 	else: bm[1].add_child(tbl)
-	var tot := HBoxContainer.new(); tot.add_child(Kit.label("TOTAL", 16)); var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tot.add_child(sp); tot.add_child(Kit.label(Kit.usd(q.cost), 18, Kit.CY)); bm[1].add_child(tot)
+	var tot := HBoxContainer.new(); tot.add_child(Kit.label("Total", 16, Kit.DIM)); var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tot.add_child(sp); tot.add_child(Kit.label(Kit.usd(q.cost), 26, Kit.TX)); bm[1].add_child(tot)
 	bm[1].add_child(Kit.label("Cash %s · arrives ~%s" % [Kit.usd(b.g.cash), Kit.date_of(b.g.month + q.lead)], 13, Kit.DIM, true))
 	if q.capped.size() > 0: bm[1].add_child(Kit.label("Allocation limits: " + ", ".join(q.capped), 13, Kit.AM, true))
 	var is_pre: bool = q.get("preorder", false)
-	if is_pre and Layout.phone: bm[1].add_child(Kit.label("PRE-ORDER: ships %s, cancel refunds 90%%." % Kit.date_of(int(q.ships)), 13, Kit.GR, true))
+	if is_pre: bm[1].add_child(Kit.label("PRE-ORDER: ships %s, cancel refunds 90%%." % Kit.date_of(int(q.ships)), 13, Kit.GR, true))
 	elif is_pre: bm[1].add_child(Kit.label("PRE-ORDER: ships %s. You queue behind the hyperscalers at the launch premium, delivery lands after the ship date, and cancelling refunds 90%%." % Kit.date_of(int(q.ships)), 13, Kit.GR, true))
 	var ob := Kit.btn("NOT ENOUGH CASH" if cant_afford else "%s %d RACK%s · %s" % ["PRE-ORDER" if is_pre else "ORDER", racks, "S" if racks > 1 else "", Kit.usd(q.cost)], func():
 		if not BK.gate("order", 1200): return   # a fast double click (or a second tap while the screen rebuilds) never orders twice

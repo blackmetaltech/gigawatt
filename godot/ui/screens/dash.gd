@@ -16,9 +16,10 @@ func _preview(col: Control, pv: Dictionary) -> void:
 	if pv.is_empty(): return
 	var pp := Kit.panel("Next month · %s" % Kit.date_of(int(pv.nextMonth)), false, col)
 	var delta := float(pv.cashDelta)
-	pp[1].add_child(_rich("Cash after: [b]%s[/b]  [color=#%s]%s%s[/color]" % [Kit.usd(float(pv.cashAfter)), (Kit.GR if delta >= 0 else Kit.RD).to_html(false), "+" if delta >= 0 else "", Kit.usd(delta)], 14))
+	var ch := HBoxContainer.new(); ch.add_theme_constant_override("separation", 10); pp[1].add_child(ch)
+	ch.add_child(Kit.label(Kit.usd(float(pv.cashAfter)), 26, Kit.TX))
+	var dl := Kit.label("%s%s" % ["+" if delta >= 0 else "", Kit.usd(delta)], 15, Kit.GR if delta >= 0 else Kit.RD); dl.size_flags_vertical = Control.SIZE_SHRINK_END; ch.add_child(dl)
 	if not Layout.phone: pp[1].add_child(Kit.label("Revenue %s · running costs %s · interest %s" % [Kit.usd(float(pv.revenue)), Kit.usd(float(pv.opex)), Kit.usd(float(pv.interest))], 11, Kit.DIM, true))
-	if delta >= 0: pp[1].add_child(Kit.label("Profitable this month", 13, Kit.GR))
 	elif pv.runwayMonths != null:   # a runway is only news when you are burning cash and it is short
 		var rm := int(pv.runwayMonths)
 		if rm < 36: pp[1].add_child(Kit.label("Runway: %s at this burn" % Kit.plural(rm, "month"), 13, Kit.RD if rm <= 6 else Kit.AM))
@@ -33,9 +34,8 @@ func _preview(col: Control, pv: Dictionary) -> void:
 	for f in pv.floor: bits.append("+%d slots in %s" % [int(f.slots), f.hall])
 	if pv.completing.size() > 0: bits.append("completing: " + ", ".join(pv.completing))
 	if pv.expiring.size() > 0: bits.append("offers expiring: " + ", ".join(pv.expiring))
-	if bits.is_empty(): pp[1].add_child(Kit.label("Nothing scheduled.", 12, Kit.DIM))
-	if Layout.phone and bits.size() > 3: bits = bits.slice(0, 3)
-	for t in bits: pp[1].add_child(Kit.label("• " + t, 12, Kit.TX, true))
+	if bits.size() > 3: bits = bits.slice(0, 3)
+	for t in bits: pp[1].add_child(Kit.label(t.substr(0, 1).to_upper() + t.substr(1), 13, Kit.DIM, true))
 	for w in pv.warnings: pp[1].add_child(Kit.label("⚠ " + str(w), 12, Kit.RD, true))
 
 static var folds := {}
@@ -46,18 +46,21 @@ func _needs(col: Control, needs: Array) -> void:
 	if needs.is_empty(): return
 	var n: Dictionary = needs[0]
 	var tint: Color = Kit.RD if n.level == "crit" else (Kit.AM if n.level == "warn" else Kit.CY)
-	var pp := Kit.panel("Needs you now", true, col)
-	var tl := Kit.label(str(n.title), 20, tint, true); pp[1].add_child(tl)
+	# the hero: one thing to do, one sentence, one button
+	var hero := PanelContainer.new(); var hs := StyleBoxFlat.new(); hs.bg_color = Kit.PANEL_FILL.lerp(tint, 0.10); hs.set_corner_radius_all(12); hs.set_content_margin_all(18); hs.anti_aliasing = true
+	hero.add_theme_stylebox_override("panel", hs); col.add_child(hero)
+	var hv := VBoxContainer.new(); hv.add_theme_constant_override("separation", 8); hero.add_child(hv)
+	hv.add_child(Kit.section("Next step"))
+	hv.add_child(Kit.label(str(n.title), 24, Kit.TX, true))
 	var det := str(n.detail)
-	if Layout.phone:   # one short sentence; the full text is a tap away on the target screen
-		var dot := det.find(". "); if dot > 0: det = det.substr(0, dot + 1)
-		if det.length() > 110: det = det.substr(0, 107).strip_edges() + "…"
-	pp[1].add_child(Kit.label(det, 13, Kit.TX, true))
-	var go := Kit.btn(str(n.button) + "  →", func(): _do_need(n), "go", 15); go.custom_minimum_size = Vector2(0, maxf(40.0, Layout.tap())); pp[1].add_child(go)
-	for i in range(1, mini(needs.size(), 2 if Layout.phone else 4)):
+	var dot := det.find(". "); if dot > 0: det = det.substr(0, dot + 1)   # one sentence; the rest is on the screen the button opens
+	if det.length() > 140: det = det.substr(0, 137).strip_edges() + "…"
+	hv.add_child(Kit.label(det, 14, Kit.DIM, true))
+	var go := Kit.btn(str(n.button) + "  →", func(): _do_need(n), "go", 16); go.custom_minimum_size = Vector2(0, maxf(46.0, Layout.tap())); hv.add_child(go)
+	for i in range(1, mini(needs.size(), 3)):
 		var m: Dictionary = needs[i]
 		var c: Color = Kit.RD if m.level == "crit" else (Kit.AM if m.level == "warn" else Kit.DIM)
-		pp[1].add_child(Kit.label("• " + str(m.title), 12, c, true))
+		var lk := Kit.link("%s  →" % str(m.title), func(): _do_need(m), 13); lk.add_theme_color_override("font_color", Kit.legible(c, Kit.PANEL_FILL, 4.5)); hv.add_child(lk)
 
 func _do_need(n: Dictionary) -> void:
 	match str(n.go):
@@ -67,7 +70,9 @@ func _do_need(n: Dictionary) -> void:
 		_: app.go(str(n.go))
 
 func _fold(title: String, key: String, col: Control, default_collapsed := true) -> Array:
-	return Kit.fold_panel(title, key, folds, func(): refresh(), false, col, default_collapsed)
+	if not folds.has(key): folds[key] = default_collapsed
+	var cut := title.find(" · "); var head := title if cut < 0 else title.substr(0, cut); var sub := "" if cut < 0 else title.substr(cut + 3)
+	return Kit.row_card(col, key, folds, func(): refresh(), head, sub.substr(0, 1).to_upper() + sub.substr(1))
 
 ## The fabric at a glance: bandwidth per cluster, links down, and the internet uplink. Click through to the Supercomputer screen.
 func _net_card(col: Control, nh) -> void:
@@ -134,7 +139,7 @@ func _rebuild() -> void:
 	var projs: Array = g.get("projects", []).filter(func(x): return x.stage != "done" or g.month - x.startMonth < 24)
 	if g.get("projects", []).size() > 0:
 		var active: Array = projs.filter(func(x): return x.stage != "done"); var finished := projs.size() - active.size()
-		var pp := _fold(("Easy path (%d active%s)" if Layout.phone else "Easy-path projects (%d active%s)") % [active.size(), ((" · %d done" if Layout.phone else " · %d finished") % finished) if finished > 0 else ""], "easy", col, active.is_empty())
+		var pp := _fold("Builds · %d in progress%s" % [active.size(), (", %d live" % finished) if finished > 0 else ""], "easy", col, true)
 		pp[1].add_child(Kit.btn("Check now", func(): b.act("stepEasy"), "", 12))
 		if Layout.phone: pp[1].add_theme_constant_override("separation", 10)
 		for x in active.slice(maxi(0, active.size() - 4)): _project(pp[1], x, active.size() >= 2)   # 2+: one line each, tap to expand
@@ -143,7 +148,7 @@ func _rebuild() -> void:
 			if finished <= 2: for x in projs.slice(maxi(0, projs.size() - 2)): _project(pp[1], x, false)
 			else: pp[1].add_child(Kit.label("%d projects finished and live" % finished, 13, Kit.GR))
 	var ms: Array = b.q("missions"); var nxt := ms.filter(func(m): return not m.done and not g.missionsDone.has(m.id)).slice(0, 3 if g.get("mode", "operator") == "learner" else 1)
-	var mp := _fold("Next mission · %d of %d done" % [g.missionsDone.size(), ms.size()], "missions", col, false)
+	var mp := _fold("Next mission · %d of %d done" % [g.missionsDone.size(), ms.size()], "missions", col, true)
 	if nxt.is_empty(): mp[1].add_child(Kit.label("All missions complete — you run a hyperscaler.", 13, Kit.GR))
 	for m in nxt:
 		var r: Container = VBoxContainer.new() if Layout.phone else HBoxContainer.new(); r.add_theme_constant_override("separation", 10 if Layout.phone else 8); mp[1].add_child(r)
@@ -153,7 +158,7 @@ func _rebuild() -> void:
 	_net_card(col, b.q("netHealth"))
 	var live: Array = g.activeContracts.filter(func(a): return a.clusterIds.size() > 0); var wait: Array = g.activeContracts.filter(func(a): return a.clusterIds.size() == 0)
 	var ct := "Customers · %d serving" % live.size() + ((" · %d signed, awaiting deployment" % wait.size()) if wait.size() > 0 else "")
-	var cp := _fold(ct, "customers", col, g.activeContracts.size() > 4)
+	var cp := _fold(ct, "customers", col, true)
 	if g.activeContracts.is_empty():
 		cp[1].add_child(Kit.label("No customers yet — sign your first offer.", 13, Kit.DIM, true))
 		var ob := Kit.btn("Open Clients", func(): app.go("contracts"), "pri", 13); ob.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; cp[1].add_child(ob)
