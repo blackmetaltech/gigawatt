@@ -227,16 +227,22 @@ static func no_click_focus(c: Control) -> void:
 static var accent := CY          # colour of the drawer being built (set by the app shell before a screen rebuilds)
 ## Frame for a drawer / workshop: thick accent edge on the side facing the hall, hard offset shadow.
 static func drawer_sb(acc: Color, full: bool) -> StyleBoxFlat:
-	var s := sb(deep(0.985), OUTL, R_S, 3, 14)
-	if not full: s.border_width_left = 8; s.border_color = acc
+	var s := sb(deep(0.985), LINE.lerp(DEEP, 0.4), R_M, 1, 14)
+	if not full: s.border_width_left = 4; s.border_color = acc
 	s.shadow_color = Color(SHADOW.r, SHADOW.g, SHADOW.b, SHADOW.a * 0.8); s.shadow_size = 18; s.shadow_offset = Vector2(-8, 0) if not full else Vector2.ZERO
 	return s
 
 ## Dock button: chunky tab with a coloured underline and a hotkey badge.
 static func dock_btn(t: String, key: String, col: Color, cb: Callable) -> Button:
-	var b := Button.new(); b.text = "%s\n[%s]" % [t, key]; b.focus_mode = focus_mode(); b.add_theme_stylebox_override("focus", focus_sb()); b.custom_minimum_size = Vector2(138, 58)
-	b.add_theme_font_size_override("font_size", fs(14)); b.add_theme_font_override("font", Fonts.bold)
-	b.set_meta("col", col); dock_set(b, false); b.pressed.connect(cb); return b
+	var b := Button.new(); b.text = t; b.focus_mode = focus_mode(); b.add_theme_stylebox_override("focus", focus_sb()); b.custom_minimum_size = Vector2(138, 58)
+	b.add_theme_font_size_override("font_size", fs(13)); b.add_theme_font_override("font", Fonts.caps)
+	b.set_meta("col", col); b.set_meta("key", key); dock_set(b, false); b.pressed.connect(cb)
+	b.draw.connect(func():   # the tab's icon over its name, its number key in the corner
+		var on := int(b.get_meta("painted", 0)) == 1; var c: Color = b.get_meta("col")
+		var ink: Color = b.get_theme_color("font_color")
+		if b.size.y >= 50.0 and b.has_meta("icon"): Icons.draw(b, str(b.get_meta("icon")), Rect2((b.size.x - 26.0) * 0.5, 5.0, 26.0, 26.0), ink if on else legible(c, BTN_OFF, 3.0))
+		if b.size.x >= 100.0 and not Layout.touch: b.draw_string(Fonts.regular, Vector2(b.size.x - 30.0, 19.0), str(b.get_meta("key")), HORIZONTAL_ALIGNMENT_RIGHT, 22.0, MIN_FONT, Color(ink, 0.55)))
+	return b
 
 static func dock_set(b: Button, on: bool) -> void:
 	var col: Color = b.get_meta("col")
@@ -256,8 +262,8 @@ static func tab_btn(t: String, on: bool, col: Color, cb: Callable) -> Button:
 	var b := Button.new(); b.text = t.to_upper(); b.custom_minimum_size.y = Layout.tap(); b.focus_mode = focus_mode(); b.add_theme_stylebox_override("focus", focus_sb()); b.add_theme_font_size_override("font_size", 15); b.add_theme_font_override("font", Fonts.bold)
 	var base := col if on else BTN_OFF
 	for st in ["normal", "hover", "pressed"]:
-		var s := sb(base if st != "hover" or Layout.touch else _hov(base), OUTL if (dark or on) else legible(col, BTN_OFF, 3.0), R_S - 1, 3 if (dark or on) else 2, 10); s.shadow_color = SHADOW; s.shadow_size = 1; s.shadow_offset = Vector2(3, 3)
-		if on: s.corner_radius_bottom_left = 0; s.corner_radius_bottom_right = 0; s.border_width_bottom = 8; s.border_color = TX; s.shadow_size = 0; s.content_margin_bottom = 4   # the open page's tab: square-footed with a heavy underline, so a sub-tab pill below it never reads as a second selected tab
+		var s := sb(base if st != "hover" or Layout.touch else _hov(base), OUTL if (dark or on) else legible(col, BTN_OFF, 3.0), R_M, 1 if (dark or on) else 2, 10); s.anti_aliasing = true; s.shadow_color = Color(SHADOW, SHADOW.a * 0.6); s.shadow_size = 4; s.shadow_offset = Vector2(0, 2)
+		if on: s.corner_radius_bottom_left = 0; s.corner_radius_bottom_right = 0; s.border_width_bottom = 4; s.border_color = TX; s.shadow_size = 0; s.content_margin_bottom = 4   # the open page's tab: square-footed with a heavy underline, so a sub-tab pill below it never reads as a second selected tab
 		b.add_theme_stylebox_override(st, s)
 	var fc := ink_on(col) if on else TX
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(c, fc)
@@ -275,7 +281,8 @@ static func _styles(kind: String) -> Dictionary:
 	if kind != "": edge = OUTL if dark else base.darkened(0.3)
 	var ink := BTN_INK if kind == "" else ink_on(base)
 	var mk := func(bg: Color, off: Vector2) -> StyleBoxFlat:
-		var s := sb(bg, edge, R_S, BW, 10); s.shadow_color = SHADOW; s.shadow_size = 1; s.shadow_offset = off; return s
+		var s := sb(bg, edge.lerp(bg, 0.25) if kind == "" else bg.lightened(0.18), R_M, 1, 10); s.anti_aliasing = true
+		s.shadow_color = Color(SHADOW, SHADOW.a * 0.6); s.shadow_size = 4 if off.x > 2.0 else 1; s.shadow_offset = Vector2(0, 2 if off.x > 2.0 else 0); return s
 	var pressed: StyleBoxFlat = mk.call(base.darkened(0.14), Vector2(1, 1))
 	pressed.content_margin_top += 2.0; pressed.content_margin_bottom -= 2.0   # the label sinks with the button
 	var normal: StyleBoxFlat = mk.call(base, Vector2(3, 3))
@@ -396,7 +403,10 @@ static func tabs(parent: Control, names: Array, current: String, cb: Callable) -
 static func card_sb(edge := Color(0, 0, 0, 0), fill := Color(0, 0, 0, 0), bw := 2, pad := 14) -> StyleBoxFlat:
 	if edge.a == 0.0: edge = PANEL_EDGE
 	if fill.a == 0.0: fill = PANEL_FILL
-	var s := sb(fill, edge, R_M - 1, bw, pad); s.shadow_color = SHADOW; s.shadow_size = 1; s.shadow_offset = Vector2(4, 4)
+	# a console plate: a hairline edge and a soft shadow under it. A lit card (bw 3) has a 2 px accent edge and a faint glow of its colour.
+	var lit := bw >= 3
+	var s := sb(fill, edge.lerp(fill, 0.18) if lit else edge.lerp(fill, 0.3), R_M + 1, 1 if lit and dark else (2 if lit else 1), pad); s.anti_aliasing = true
+	s.shadow_color = Color(edge, 0.22) if lit and dark else Color(SHADOW, SHADOW.a * 0.55); s.shadow_size = 12 if lit else 8; s.shadow_offset = Vector2.ZERO if lit else Vector2(0, 3)
 	return s
 
 ## Small filled label (ink on a colour). A tag, not a button: no outline, no shadow.
@@ -417,11 +427,35 @@ static func panel(title := "", glow := false, parent: Control = null) -> Array:
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", card_sb(accent if glow else PANEL_EDGE, PANEL_FILL, 3 if glow else 2)); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", SP_M if Layout.phone else SP_S); p.add_child(v)
 	if title != "":
-		if title.length() <= 22:
-			var hb := HBoxContainer.new(); hb.add_child(chip(title.to_upper(), accent, 13)); v.add_child(hb)
+		if title.length() <= 22: v.add_child(plate_head(title, accent))
 		else: v.add_child(section(title))
+	sheen(p)
 	if parent: parent.add_child(p)
 	return [p, v]
+
+## A card's head: a small accent block, the title in spaced capitals, and a hairline running to the card's edge.
+static func plate_head(title: String, col: Color) -> HBoxContainer:
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", SP_S); hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ink := legible(col, PANEL_FILL, 4.5)
+	var tick := ColorRect.new(); tick.color = ink; tick.custom_minimum_size = Vector2(4, 14); tick.size_flags_vertical = Control.SIZE_SHRINK_CENTER; tick.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(tick)
+	var l := Label.new(); l.text = title.to_upper(); l.label_settings = ls_caps(13, ink); hb.add_child(l)
+	var rule := ColorRect.new(); rule.color = Color(ink, 0.28); rule.custom_minimum_size = Vector2(12, 1); rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL; rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER; rule.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(rule)
+	return hb
+
+static var _lsc_cache := {}
+## Bold capitals with a little letter spacing (card heads, dock labels).
+static func ls_caps(size: int, col: Color) -> LabelSettings:
+	size = fs(size)
+	var key := Vector3i(size, col.r8 | (col.g8 << 8) | (col.b8 << 16), col.a8)
+	if _lsc_cache.has(key): return _lsc_cache[key]
+	var s := LabelSettings.new(); s.font_size = size; s.font_color = col; s.font = Fonts.caps; _lsc_cache[key] = s; return s
+
+## A faint light from above on a panel (dark themes only): a short gradient under its top edge, drawn over the fill and under the content.
+static func sheen(p: Control, depth := 34.0) -> void:
+	p.draw.connect(func():
+		if not dark or p.size.y < depth * 1.5: return
+		var a := Color(1, 1, 1, 0.05); var z := Color(1, 1, 1, 0.0); var x0 := 2.0; var x1 := p.size.x - 2.0
+		p.draw_polygon(PackedVector2Array([Vector2(x0, 2), Vector2(x1, 2), Vector2(x1, depth), Vector2(x0, depth)]), PackedColorArray([a, a, z, z])))
 
 ## Two-column screens become ONE column inside a drawer (both names point at the same scrolling list): left content first, then right.
 static func cols2(root: Control) -> Array:

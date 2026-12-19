@@ -179,6 +179,12 @@ func _build_shell() -> void:
 	for p in [["CASH", "cash"], ["REVENUE / MO", "rev"], ["BURN / MO", "burn"], ["NET / MO", "net"], ["NET WORTH", "nw"], ["NETWORK", "netw"], ["DEBT", "debt"], ["REP", "rep"]]:   # the money line: what used to be the Overview plaques
 		var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); v.add_child(Kit.label(p[0], 10, Kit.DIM)); lbl[p[1]] = Kit.label("", 20); v.add_child(lbl[p[1]]); hb.add_child(v); lbl[p[1] + "_box"] = v
 		v.mouse_filter = Control.MOUSE_FILTER_PASS; v.mouse_entered.connect(_bar_tip.bind(v)); v.mouse_exited.connect(_bar_tip.bind(null))   # explained in a tip under the bar, never over the neighbouring figures
+	hb.draw.connect(func():   # a hairline before each figure of the money line, so the bar reads as separate gauges
+		for key in ["cash", "rev", "burn", "net", "nw", "netw", "debt", "rep"]:
+			var bx: Control = lbl[key + "_box"]
+			if bx.visible and bx.position.x > 8.0: hb.draw_line(Vector2(bx.position.x - 8.0, 4.0), Vector2(bx.position.x - 8.0, hb.size.y - 4.0), Color(Kit.LINE, 0.55), 1.0))
+	hb.sort_children.connect(hb.queue_redraw)
+	Kit.sheen(top, 26.0)
 	lbl.netw_box.mouse_filter = Control.MOUSE_FILTER_STOP; lbl.netw_box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	lbl.netw_box.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: go("network"))
 	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hb.add_child(sp)
@@ -195,7 +201,7 @@ func _build_shell() -> void:
 	dock_box = BoxContainer.new(); var dock := dock_box; dock.size_flags_horizontal = Control.SIZE_EXPAND_FILL; dock.add_theme_constant_override("separation", 8); dock_scroll.add_child(dock)
 	for i in DOCK.size():
 		var dk: Array = DOCK[i]
-		var d := Kit.dock_btn(dk[1], str((i + 1) % 10), dk[2], func(): _dock(dk[0])); _dock_meta(d, dk[1], i); dock.add_child(d); dock_btns[dk[0]] = d
+		var d := Kit.dock_btn(dk[1], str((i + 1) % 10), dk[2], func(): _dock(dk[0])); d.set_meta("icon", dk[0]); _dock_meta(d, dk[1], i); dock.add_child(d); dock_btns[dk[0]] = d
 	guide = GuideOverlay.new(); guide.app = self; guide.visible = false; root.add_child(guide)
 	keynote = KeynoteOverlay.new(); keynote.app = self; keynote.visible = false; root.add_child(keynote)
 	story_ui = StoryOverlay.new(); story_ui.app = self; story_ui.visible = false; root.add_child(story_ui)
@@ -333,11 +339,15 @@ func _dock_paint(d: Button, on: bool) -> void:
 	for st in ["normal", "hover", "pressed"]:
 		var fill := col if on else Kit.BTN_OFF
 		if st == "hover": fill = fill.lightened(0.12)
-		var s := Kit.sb(fill, col.darkened(0.45) if on else col, 4, 3, 8)
-		s.border_width_bottom = 8; s.border_color = col.darkened(0.45) if on else col
-		s.shadow_color = Kit.SHADOW; s.shadow_size = 1; s.shadow_offset = Vector2(3, 3)
+		# a console key: dark glass with a thin edge and a bar of the tab's colour under it; the open one is glass tinted with its colour, lit from below
+		if Kit.dark: fill = Kit.BTN_OFF.lerp(col, 0.30 if on else 0.0); if st == "hover": fill = fill.lightened(0.07)
+		var s := Kit.sb(fill, (col if on else Kit.LINE.lerp(Kit.BTN_OFF, 0.35)) if Kit.dark else (col.darkened(0.45) if on else col), 7, 1 if Kit.dark else 2, 8); s.anti_aliasing = true
+		s.border_width_bottom = 4 if on else 3; if Kit.dark and not on: s.border_color = Kit.LINE.lerp(Kit.BTN_OFF, 0.35).lerp(col, 0.55)
+		s.shadow_color = Color(col, 0.30) if on and Kit.dark else Color(Kit.SHADOW, Kit.SHADOW.a * 0.6); s.shadow_size = 12 if on and Kit.dark else 4; s.shadow_offset = Vector2(0, 0 if on and Kit.dark else 2)
+		if d.size.y >= 50.0 or d.custom_minimum_size.y >= 50.0: s.content_margin_top = 30.0; s.content_margin_bottom = 4.0   # the label sits under the icon
 		d.add_theme_stylebox_override(st, s)
-	var fc := Kit.INK if on else Kit.TX
+	d.queue_redraw()
+	var fc := (Kit.TX if Kit.dark else Kit.INK) if on else Kit.TX
 	for c in ["font_color", "font_hover_color", "font_pressed_color"]: d.add_theme_color_override(c, fc)
 
 ## Small screens: a tab on the drawer's edge folds every drawer away so the hall fills the screen, and brings it back.
@@ -426,7 +436,7 @@ func _relayout() -> void:
 		btn.custom_minimum_size = Vector2(138 if k == "desktop" else (112 if k == "handheld" else RAIL_W - 6), 58 if k == "desktop" else (60 if k == "handheld" else 56))
 		btn.add_theme_font_size_override("font_size", Kit.fs(14 if k != "phone" else 13)); btn.text = btn.get_meta("short") if rail else btn.get_meta("full", btn.text)
 	if not rail and dock_box.get_combined_minimum_size().x > vw() - 20.0:   # a narrow logical screen (big UI size): short tab names before the dock has to scroll
-		for d in dock_box.get_children(): (d as Button).text = "%s\n%s" % [d.get_meta("short"), str(d.get_meta("full")).get_slice("\n", 1)]; (d as Button).custom_minimum_size.x = 0.0
+		for d in dock_box.get_children(): (d as Button).text = str(d.get_meta("short")); (d as Button).custom_minimum_size.x = 0.0
 	dock_box.alignment = BoxContainer.ALIGNMENT_CENTER if not rail else BoxContainer.ALIGNMENT_BEGIN
 	holder.offset_top = _bar_h + 10.0; holder.offset_bottom = -(_dock_h + 8.0) if not rail else -6.0
 	holder.offset_left = 14 if k != "phone" else RAIL_W + 8.0; holder.offset_right = -14 if k != "phone" else -6.0
@@ -440,7 +450,7 @@ func _restyle() -> void:
 		for c in dock_box.get_children(): dock_box.remove_child(c); c.queue_free()   # out of the box now: the dock is measured right after
 		dock_btns.clear()
 		for i in DOCK.size():
-			var dk: Array = DOCK[i]; var d := Kit.dock_btn(dk[1], str((i + 1) % 10), dk[2], func(): _dock(dk[0])); _dock_meta(d, dk[1], i); dock_box.add_child(d); dock_btns[dk[0]] = d
+			var dk: Array = DOCK[i]; var d := Kit.dock_btn(dk[1], str((i + 1) % 10), dk[2], func(): _dock(dk[0])); d.set_meta("icon", dk[0]); _dock_meta(d, dk[1], i); dock_box.add_child(d); dock_btns[dk[0]] = d
 		_apply_unlocks(); _relayout()
 	for sc in screens.values(): sc.queue_free()
 	screens.clear()
@@ -791,7 +801,7 @@ func _modal_front() -> void:
 
 ## The top bar runs to the screen edges (under rounded corners and the camera cut-out); its contents stay inside the safe area.
 func _top_sb(acc: Color) -> StyleBoxFlat:
-	var t := Kit.sb(Kit.deep(0.97), Kit.OUTL, 0, 0, 14); t.border_width_bottom = 5; t.border_color = acc
+	var t := Kit.sb(Kit.deep(0.97), Kit.OUTL, 0, 0, 14); t.border_width_bottom = 2; t.border_color = acc
 	var vpad := 12.0 if Layout.kind == "desktop" else 4.0
 	t.content_margin_top = vpad + inset.y; t.content_margin_bottom = vpad; t.content_margin_left = 14.0 + inset.x; t.content_margin_right = 14.0 + inset.z
 	t.shadow_color = Color(Kit.SHADOW.r, Kit.SHADOW.g, Kit.SHADOW.b, Kit.SHADOW.a * 0.7); t.shadow_size = 8; t.shadow_offset = Vector2(0, 4); return t
