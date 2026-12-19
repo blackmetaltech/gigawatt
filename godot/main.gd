@@ -496,7 +496,9 @@ func _title(backdrop := true) -> void:
 		var sc := ScrollContainer.new(); sc.set_anchors_preset(Control.PRESET_RIGHT_WIDE); sc.anchor_left = 0.47; sc.offset_left = 0; sc.offset_right = -24; sc.offset_top = 14; sc.offset_bottom = -14
 		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; h.add_child(sc)
 		bv = VBoxContainer.new(); bv.add_theme_constant_override("separation", 10); bv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(bv)
-	vb.add_child(Kit.label("AI DATACENTER TYCOON", int(18 * ts), Kit.DIM)); vb.add_child(Kit.label("GIGAWATT", int(110 * ts) if not two else 64, Kit.CY))
+	var kicker := Label.new(); kicker.text = "AI DATACENTER TYCOON  ·  2020 TO 2028"; kicker.label_settings = Kit.ls_caps(int(17 * ts), Kit.legible(Kit.AM, Kit.DEEP, 4.5)); vb.add_child(kicker)
+	var mark := Kit.label("GIGAWATT", int(110 * ts) if not two else 64, Kit.CY); vb.add_child(mark)
+	if Kit.dark: mark.label_settings = mark.label_settings.duplicate(); mark.label_settings.shadow_color = Color(Kit.CY, 0.22); mark.label_settings.shadow_size = int(7 * ts); mark.label_settings.shadow_offset = Vector2.ZERO   # the wordmark glows like a lit sign
 	var blurb := PanelContainer.new(); blurb.add_theme_stylebox_override("panel", Kit.sb(Kit.deep(0.62), Color(0, 0, 0, 0), 8, 0, 10)); vb.add_child(blurb)   # a backing: the demo hall behind the title is bright in places
 	blurb.add_child(Kit.label("You run a GPU datacenter from 2020 to 2028. Buy the hardware that existed each year, keep it powered and cooled, and rent it to AI labs." if not Layout.phone else "Run a GPU datacenter from 2020 to 2028: buy hardware, keep it cool, rent it to AI labs.", int(20 * ts), Kit.TX, true))
 	for m in [["learner", "LEARNER", "I don't know what a chiller is · $80M · explainers everywhere · \"Do it for me\" Easy path" if not Layout.phone else "New to datacenters · $80M · explains everything"], ["operator", "OPERATOR", "I know the basics · $50M · guided planner and checklists" if not Layout.phone else "I know the basics · $50M"], ["tycoon", "TYCOON", "Just give me the keys · $30M · no hand-holding" if not Layout.phone else "Just the keys · $30M"]]:

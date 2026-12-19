@@ -1162,6 +1162,19 @@ class KitTable extends VBoxContainer:
 					l.custom_minimum_size.x = minf(Kit.TextW.of(l), 96.0)
 				g.add_child(c)
 		add_child(g)
+		# a ledger: a rule under the head, a faint one under every row (drawn by the grid, behind its cells)
+		g.draw.connect(func():
+			var n := g.get_child_count(); var last_y := -1.0; var row := 0
+			for i in range(0, n, ncol):
+				var top := INF; var bot := 0.0
+				for j in range(i, mini(i + ncol, n)):
+					var cc := g.get_child(j) as Control
+					if cc != null and cc.visible: top = minf(top, cc.position.y); bot = maxf(bot, cc.position.y + cc.size.y)
+				if top == INF: continue
+				var head := heads.size() > 0 and row == 0
+				if i + ncol < n: g.draw_line(Vector2(0, bot + 2.5), Vector2(g.size.x, bot + 2.5), Color(Kit.LINE, 0.9 if head else 0.28), 1.0)
+				row += 1)
+		g.sort_children.connect(g.queue_redraw)
 
 	func _stack() -> void:
 		var key_w := clampf(size.x * 0.36, 70.0, 160.0)
