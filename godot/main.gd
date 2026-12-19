@@ -341,6 +341,11 @@ func _dock_paint(d: Button, on: bool) -> void:
 		if st == "hover": fill = fill.lightened(0.12)
 		# a console key: dark glass with a thin edge and a bar of the tab's colour under it; the open one is glass tinted with its colour, lit from below
 		if Kit.dark: fill = Kit.BTN_OFF.lerp(col, 0.30 if on else 0.0); if st == "hover": fill = fill.lightened(0.07)
+		if Kit.quiet():   # quiet dock: no frames and no colour on the closed tabs; the open one has a faint fill and a line of its colour
+			var q := StyleBoxFlat.new(); q.bg_color = Color(Kit.TX, (0.09 if on else 0.0) + (0.05 if st == "hover" else 0.0)); q.set_corner_radius_all(7); q.anti_aliasing = true; q.set_content_margin_all(8)
+			if on: q.border_width_bottom = 2; q.border_color = Kit.legible(col, Kit.DEEP, 3.0)
+			if d.size.y >= 50.0 or d.custom_minimum_size.y >= 50.0: q.content_margin_top = 30.0; q.content_margin_bottom = 4.0
+			d.add_theme_stylebox_override(st, q); continue
 		var s := Kit.sb(fill, (col if on else Kit.LINE.lerp(Kit.BTN_OFF, 0.35)) if Kit.dark else (col.darkened(0.45) if on else col), 7, 1 if Kit.dark else 2, 8); s.anti_aliasing = true
 		s.border_width_bottom = 4 if on else 3; if Kit.dark and not on: s.border_color = Kit.LINE.lerp(Kit.BTN_OFF, 0.35).lerp(col, 0.55)
 		s.shadow_color = Color(col, 0.30) if on and Kit.dark else Color(Kit.SHADOW, Kit.SHADOW.a * 0.6); s.shadow_size = 12 if on and Kit.dark else 4; s.shadow_offset = Vector2(0, 0 if on and Kit.dark else 2)
@@ -348,6 +353,7 @@ func _dock_paint(d: Button, on: bool) -> void:
 		d.add_theme_stylebox_override(st, s)
 	d.queue_redraw()
 	var fc := (Kit.TX if Kit.dark else Kit.INK) if on else Kit.TX
+	if Kit.quiet(): fc = Kit.TX if on else Kit.DIM
 	for c in ["font_color", "font_hover_color", "font_pressed_color"]: d.add_theme_color_override(c, fc)
 
 ## Small screens: a tab on the drawer's edge folds every drawer away so the hall fills the screen, and brings it back.
@@ -415,6 +421,7 @@ func _relayout() -> void:
 	for key in ["rev", "burn", "nw", "rep"]: lbl[key + "_box"].visible = k == "desktop" or (k == "handheld" and key in ["rev", "burn"])
 	lbl.netw_box.visible = k != "phone" and _net_on
 	lbl.debt_box.visible = k == "desktop" and float(b.g.get("debt", 0.0)) > 0.0
+	if Kit.quiet(): lbl.rev_box.visible = false; lbl.burn_box.visible = false
 	lbl.mode.visible = k == "desktop"
 	for sb in lbl.speed_btns: (sb as Button).custom_minimum_size = Vector2(46 if k == "desktop" else 50, Layout.tap())
 	_speed_label()
@@ -620,14 +627,14 @@ func _on_changed() -> void:
 	if TouchScroll.is_busy(): _changed_pending = true; return   # never rebuild a list under a scrolling finger; replayed right after
 	_changed_pending = false
 	var g := b.g
-	lbl.date.text = Kit.date_of(g.month); _roll("cash", lbl.cash, float(g.cash), lbl.cash_box, true); lbl.cash.label_settings = Kit.ls(20, Kit.GR if g.cash >= 0 else Kit.RD)
+	lbl.date.text = Kit.date_of(g.month); _roll("cash", lbl.cash, float(g.cash), lbl.cash_box, true); lbl.cash.label_settings = Kit.ls(20, (Kit.TX if Kit.quiet() else Kit.GR) if g.cash >= 0 else Kit.RD)
 	lbl.debt.text = Kit.usd(g.debt); _roll("nw", lbl.nw, float(b.q("netWorth")), lbl.nw_box, false); lbl.rep.text = "★ %d" % int(g.reputation)
 	lbl.debt_box.visible = float(g.debt) > 0.0 and Layout.kind == "desktop"   # no loans, nothing to show
 	var pn: Dictionary = b.qd("pnl")
 	if not pn.is_empty():
-		_roll("rev", lbl.rev, float(pn.revenue), lbl.rev_box, true); lbl.rev.label_settings = Kit.ls(20, Kit.GR)
-		_roll("burn", lbl.burn, float(pn.opex), lbl.burn_box, false); lbl.burn.label_settings = Kit.ls(20, Kit.AM)
-		_roll("net", lbl.net, float(pn.net), lbl.net_box, false); lbl.net.label_settings = Kit.ls(20, Kit.CY if pn.net >= 0 else Kit.RD)
+		_roll("rev", lbl.rev, float(pn.revenue), lbl.rev_box, true); lbl.rev.label_settings = Kit.ls(20, Kit.TX if Kit.quiet() else Kit.GR)
+		_roll("burn", lbl.burn, float(pn.opex), lbl.burn_box, false); lbl.burn.label_settings = Kit.ls(20, Kit.TX if Kit.quiet() else Kit.AM)
+		_roll("net", lbl.net, float(pn.net), lbl.net_box, false); lbl.net.label_settings = Kit.ls(20, (Kit.GR if Kit.quiet() else Kit.CY) if pn.net >= 0 else Kit.RD)
 		var serving: int = g.activeContracts.filter(func(a): return a.clusterIds.size() > 0).size()
 		lbl.rev_box.set_meta("tip", "Monthly revenue: %s serving." % Kit.plural(serving, "contract")); lbl.burn_box.set_meta("tip", "Monthly cost: power, staff, support and interest."); lbl.net_box.set_meta("tip", "Revenue minus costs, after depreciation.")
 		lbl.nw_box.set_meta("tip", "Cash plus the value of what you own, minus debt."); lbl.cash_box.set_meta("tip", "Cash in the bank."); lbl.rep_box.set_meta("tip", "Reputation: better offers and prices from customers."); lbl.debt_box.set_meta("tip", "Outstanding loans.")
@@ -635,7 +642,7 @@ func _on_changed() -> void:
 	_net_on = nh.has("clusters") and nh.has("uplink") and (nh.clusters.size() > 0 or float(nh.uplink.needGbps) > 0.0)
 	lbl.netw_box.visible = _net_on and Layout.kind != "phone"
 	if _net_on:
-		var lv := int(nh.level); var col: Color = [Kit.GR, Kit.AM, Kit.RD][lv]
+		var lv := int(nh.level); var col: Color = [Kit.TX if Kit.quiet() else Kit.GR, Kit.AM, Kit.RD][lv]
 		var down := 0
 		for c in nh.clusters: down += int(c.down)
 		lbl.netw.text = ("%d%%" % int(round(float(nh.bandwidthPct) * 100.0))) if down == 0 and float(nh.uplink.pct) <= 0.85 else ("%d down" % down if down > 0 else "uplink %d%%" % int(float(nh.uplink.pct) * 100.0))
@@ -769,7 +776,7 @@ func _inspect(slot: int) -> void:
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 8); v.add_child(row)
 	var spot: bool = b.g.get("spotRacks", []).has(rk.id)
 	if m.status == "online" and rk.get("clusterId") == null:
-		row.add_child(Kit.btn("Spot market: " + ("ON" if spot else "off"), func(): b.act("setSpotRack", [rk.id, not spot]); _inspect(slot), "pri" if spot else "", 12))
+		row.add_child(Kit.btn("Spot market: " + ("ON" if spot else "off"), func(): b.act("setSpotRack", [rk.id, not spot]); _inspect(slot), Kit.on_kind() if spot else "", 12))
 	row.add_child(Kit.btn("Decommission", func(): Kit.confirm(self, "Decommission %s? It is sold at 85%% of residual value.%s" % [m.serial, (" It is serving %s right now: their contract loses this rack and may miss its SLA." % str(m.customer)) if m.get("customer") != null else ""], func():
 		var r := b.act("decommissionRack", [rk.id]); toast(str(r.get("message", "")), "good" if r.get("ok", false) else "bad"); hall.rebuild()
 		if r.get("ok", false) and inspector != null and is_instance_valid(inspector): inspector.queue_free(); inspector = null, "Sell"), "danger", 12))
@@ -804,6 +811,7 @@ func _modal_front() -> void:
 ## The top bar runs to the screen edges (under rounded corners and the camera cut-out); its contents stay inside the safe area.
 func _top_sb(acc: Color) -> StyleBoxFlat:
 	var t := Kit.sb(Kit.deep(0.97), Kit.OUTL, 0, 0, 14); t.border_width_bottom = 2; t.border_color = acc
+	if Kit.quiet(): t.border_width_bottom = 1; t.border_color = Kit.LINE.lerp(Kit.DEEP, 0.5)
 	var vpad := 12.0 if Layout.kind == "desktop" else 4.0
 	t.content_margin_top = vpad + inset.y; t.content_margin_bottom = vpad; t.content_margin_left = 14.0 + inset.x; t.content_margin_right = 14.0 + inset.z
 	t.shadow_color = Color(Kit.SHADOW.r, Kit.SHADOW.g, Kit.SHADOW.b, Kit.SHADOW.a * 0.7); t.shadow_size = 8; t.shadow_offset = Vector2(0, 4); return t
@@ -928,7 +936,7 @@ func set_speed(v: int) -> void: speed = v; clock = 0.0; _on_changed()
 func _speed_label() -> void:
 	for i in lbl.speed_btns.size():
 		var on: bool = i == clampi(speed, 0, 3); var sb: Button = lbl.speed_btns[i]
-		if sb.get_meta("on", -1) != int(on): sb.set_meta("on", int(on)); Kit.skin(sb, ("pri" if i == 0 else "go") if on else "")
+		if sb.get_meta("on", -1) != int(on): sb.set_meta("on", int(on)); Kit.skin(sb, ((Kit.on_kind() if i == 0 else "go") if not Kit.quiet() else "sel") if on else "")
 
 func next_month() -> void:
 	if not started: return
@@ -1079,6 +1087,8 @@ func _fit_top() -> void:
 	lbl.title.visible = k == "desktop"; lbl.mode.visible = k == "desktop"
 	next_btn.text = "NEXT MONTH ▶" if k == "desktop" else "NEXT ▶"; menu_btn.text = "MENU" if k != "phone" else "≡"
 	for key in ["rev", "burn", "net", "nw", "rep"]: if lbl.get(key + "_box") != null: (lbl[key + "_box"] as Control).visible = true
+	if Kit.quiet():   # revenue and running costs are on the Overview's Next month card; the bar keeps cash, net, worth
+		for key in ["rev", "burn"]: if lbl.get(key + "_box") != null: (lbl[key + "_box"] as Control).visible = false
 	if lbl.get("debt_box") != null: (lbl.debt_box as Control).visible = b != null and float(b.g.debt) > 0.0 and k == "desktop"
 	if lbl.get("netw_box") != null: (lbl.netw_box as Control).visible = _net_on and k != "phone"
 	(lbl.date.get_parent() as Control).custom_minimum_size.x = 110.0
@@ -1331,7 +1341,7 @@ func _settings() -> void:
 func _settings_fill(body: VBoxContainer, tabs: Container) -> void:
 	for c in tabs.get_children(): c.queue_free()
 	for t in ["Display", "Graphics", "Audio", "Accessibility", "Controls"]:
-		tabs.add_child(Kit.btn(t, func(): _settings_tab = t; _settings_fill(body, tabs), "pri" if t == _settings_tab else "", 15))
+		tabs.add_child(Kit.btn(t, func(): _settings_tab = t; _settings_fill(body, tabs), Kit.on_kind() if t == _settings_tab else "", 15))
 	for c in body.get_children(): c.queue_free()
 	match _settings_tab:
 		"Display": _set_display(body)
@@ -1400,7 +1410,7 @@ func _set_display(vb: VBoxContainer) -> void:
 		for t in Kit.THEMES:
 			if bool(t.dark) != dk: continue
 			var id: String = t.id
-			fl.add_child(Kit.btn(str(t.name), func(): if Settings.theme != id: Settings.theme = id; Settings.save_all(); audio.play("click"); _restyle_smooth(), "pri" if Settings.theme == id else "", 14))
+			fl.add_child(Kit.btn(str(t.name), func(): if Settings.theme != id: Settings.theme = id; Settings.save_all(); audio.play("click"); _restyle_smooth(), Kit.on_kind() if Settings.theme == id else "", 14))
 	if not Layout.is_mobile(): _opt_row(vb, "Window mode", ["Windowed", "Fullscreen (borderless)", "Exclusive fullscreen"], Settings.window_mode, func(i): Settings.window_mode = i; Settings.save_all(); Settings.apply(get_window()))
 	if not Layout.is_mobile(): _opt_row(vb, "V-Sync", ["Off", "On", "Adaptive"], Settings.vsync, func(i): Settings.vsync = i; Settings.save_all(); Settings.apply(get_window()))
 	var caps := [0, 30, 40, 60, 90, 120, 144, 1000]

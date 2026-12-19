@@ -98,7 +98,7 @@ func _rebuild() -> void:
 	if Layout.phone:
 		var cap := Kit.label("On order → warehouse → deployed", 14, Kit.DIM, true); cap.custom_minimum_size.y = 30; cap.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; hd.add_child(cap)   # breathing room under the tab bar
 	else:
-		hd.add_child(Kit.label("WAREHOUSE & ASSEMBLY", 26, Kit.CY))
+		hd.add_child(Kit.label("WAREHOUSE & ASSEMBLY", 26, Kit.TX))
 		hd.add_child(Kit.label("Parts live in one of three states: on order (paid, in transit) → warehouse (arrived) → deployed (racked on the floor or installed in a hall).", 13, Kit.DIM, true)); Kit.hint_fix(hd, app)
 	if msg != "": root.add_child(Kit.label(msg, 14, Kit.CY, true))
 	var lr := Kit.cols2(root); var left: VBoxContainer = lr[0]; var right: VBoxContainer = lr[1]

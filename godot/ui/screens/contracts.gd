@@ -239,7 +239,7 @@ func _offer(parent: Control, c: Dictionary) -> void:
 		if risky: Kit.confirm(self, "Nothing you can buy today can serve this. Sign anyway?\nIf you cannot deploy within %d months the customer walks away and you lose reputation." % int(c.get("rampMonths", 4)), func(): _sign(c, f), "Sign anyway")
 		else: _sign(c, f), sign_kind, 14 if Layout.phone else 13)
 	h.add_child(sb2)
-	if f.verdict == "short": h.add_child(Kit.btn("Plan capacity →", func(): app.go("shop"), "pri" if risky else "", 13))
+	if f.verdict == "short": h.add_child(Kit.btn("Plan capacity →", func(): app.go("shop"), Kit.on_kind() if risky else "", 13))
 	# --- details below
 	v.add_child(Kit.hsep())
 	if renew and Layout.phone: v.add_child(Kit.label("↻ Repeat customer · priced +5%", 13, Kit.AM, true))
@@ -267,7 +267,7 @@ func _rack_assign(parent: Control, contract_id: String) -> void:
 	for r in free:
 		var dn := ""; for d in b.g.racks:
 			if d.id == r.designId: dn = d.name
-		fl.add_child(Kit.btn("%s · %s" % [dn.left(18), "RK-%04d" % int(r.get("serial", 0))], func(): sel = sel.filter(func(x): return x != r.id) if sel.has(r.id) else sel + [r.id]; rack_pick[contract_id] = sel; refresh(), "pri" if sel.has(r.id) else "", 12))
+		fl.add_child(Kit.btn("%s · %s" % [dn.left(18), "RK-%04d" % int(r.get("serial", 0))], func(): sel = sel.filter(func(x): return x != r.id) if sel.has(r.id) else sel + [r.id]; rack_pick[contract_id] = sel; refresh(), Kit.on_kind() if sel.has(r.id) else "", 12))
 	fl.add_child(Kit.btn("all", func(): rack_pick[contract_id] = free.map(func(r): return r.id); refresh(), "", 12))
 	var go := Kit.btn("SERVE FROM %s RACK%s" % [str(sel.size()) if sel.size() > 0 else "", "" if sel.size() == 1 else "S"], func(): msg = _say(b.act("assignRacks", [contract_id, sel])); rack_pick.erase(contract_id); refresh(), "go", 12)
 	go.disabled = sel.is_empty(); v.add_child(go)

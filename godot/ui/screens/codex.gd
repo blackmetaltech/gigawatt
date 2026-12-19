@@ -39,11 +39,11 @@ func _rebuild() -> void:
 		hd.add_child(_search_box(0.0))
 		var tr := HBoxContainer.new(); tr.add_theme_constant_override("separation", 10); root.add_child(tr)
 		for t in [["list", "Parts"], ["concepts", "101"], ["time", "Timeline"]]:
-			var tb := Kit.btn(t[1], func(): view = t[0]; refresh(), "pri" if view == t[0] else "", 14); tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tr.add_child(tb)
+			var tb := Kit.btn(t[1], func(): view = t[0]; refresh(), Kit.on_kind() if view == t[0] else "", 14); tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tr.add_child(tb)
 	else:
-		hd.add_child(Kit.label("CODEX", 26, Kit.CY)); hd.add_child(Kit.label("%d real parts" % b.items.size(), 13, Kit.DIM))
+		hd.add_child(Kit.label("CODEX", 26, Kit.TX)); hd.add_child(Kit.label("%d real parts" % b.items.size(), 13, Kit.DIM))
 		var le := _search_box(300.0 if not Layout.compact else 180.0); le.size_flags_horizontal = Control.SIZE_FILL; hd.add_child(le)
-		for t in [["list", "Parts encyclopedia"], ["concepts", "Datacenter 101"], ["time", "Accelerator timeline"]]: hd.add_child(Kit.btn(t[1], func(): view = t[0]; refresh(), "pri" if view == t[0] else "", 14))
+		for t in [["list", "Parts encyclopedia"], ["concepts", "Datacenter 101"], ["time", "Accelerator timeline"]]: hd.add_child(Kit.btn(t[1], func(): view = t[0]; refresh(), Kit.on_kind() if view == t[0] else "", 14))
 	if view == "concepts":
 		var col := Kit.column(root, 0, true); var p := Kit.panel("What is it, why do I need it, and do I need it right now?", true, col); ConceptsView.build(app, p[1], [], func(): refresh(), q)
 	elif view == "time":

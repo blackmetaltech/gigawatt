@@ -35,15 +35,15 @@ func _rebuild() -> void:
 	if Layout.phone:   # the drawer tab already says Procure: three even tabs, no title that looks like a button
 		hd.add_theme_constant_override("separation", 10)
 		for t in [["plan", "Plan"], ["parts", "Parts"], ["road", "Roadmap"]]:
-			var tb := Kit.btn(t[1], func(): tab = t[0]; refresh(), "pri" if tab == t[0] else "", 15); tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hd.add_child(tb)
+			var tb := Kit.btn(t[1], func(): tab = t[0]; refresh(), Kit.on_kind() if tab == t[0] else "", 15); tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hd.add_child(tb)
 		if tab == "road": _roadmap(root)
 		elif tab == "plan": _planner(root)
 		else: _parts(root)
 		return
-	hd.add_child(Kit.label("PROCUREMENT", 26, Kit.CY))
-	hd.add_child(Kit.btn("Guided planner", func(): tab = "plan"; refresh(), "pri" if tab == "plan" else ""))
-	hd.add_child(Kit.btn("Parts bin (advanced)", func(): tab = "parts"; refresh(), "pri" if tab == "parts" else ""))
-	hd.add_child(Kit.btn("Roadmap", func(): tab = "road"; refresh(), "pri" if tab == "road" else ""))
+	hd.add_child(Kit.label("PROCUREMENT", 26, Kit.TX))
+	hd.add_child(Kit.btn("Guided planner", func(): tab = "plan"; refresh(), Kit.on_kind() if tab == "plan" else ""))
+	hd.add_child(Kit.btn("Parts bin (advanced)", func(): tab = "parts"; refresh(), Kit.on_kind() if tab == "parts" else ""))
+	hd.add_child(Kit.btn("Roadmap", func(): tab = "road"; refresh(), Kit.on_kind() if tab == "road" else ""))
 	if tab == "road": _roadmap(root)
 	elif tab == "plan": _planner(root)
 	else: _parts(root)
@@ -73,8 +73,8 @@ func _showroom(c1: VBoxContainer, platforms: Array, t: Dictionary, f: Dictionary
 	showroom.custom_minimum_size.y = 400.0 if not Layout.compact else clampf(vh * 0.27, 120.0, 280.0)
 	showroom.set_spec(RackModel.spec_from_template(b, t, f), not st.live)
 	var tb := HBoxContainer.new(); tb.add_theme_constant_override("separation", 8); left.add_child(tb)
-	var door_b := Kit.btn("Door: open" if showroom.door_open else "Door: closed", func(): showroom.set_door(not showroom.door_open); app.sfx("click"); refresh(), "pri" if showroom.door_open else "", 14)
-	var cab_b := Kit.btn("Cables: on" if showroom.cables_on else "Cables: off", func(): showroom.set_cables(not showroom.cables_on); app.sfx("click"); refresh(), "pri" if showroom.cables_on else "", 14)
+	var door_b := Kit.btn("Door: open" if showroom.door_open else "Door: closed", func(): showroom.set_door(not showroom.door_open); app.sfx("click"); refresh(), Kit.on_kind() if showroom.door_open else "", 14)
+	var cab_b := Kit.btn("Cables: on" if showroom.cables_on else "Cables: off", func(): showroom.set_cables(not showroom.cables_on); app.sfx("click"); refresh(), Kit.on_kind() if showroom.cables_on else "", 14)
 	tb.add_theme_constant_override("separation", 10); tb.add_child(door_b)
 	tb.add_child(cab_b)
 	if not Layout.phone: tb.add_child(Kit.label("Drag to spin" if Layout.touch else "Drag to spin · wheel to zoom", 13, Kit.DIM))
@@ -262,7 +262,7 @@ func _parts(root: Control) -> void:
 	if Layout.phone:
 		var ko := Kit.option(KINDS.map(func(k): return [k, k.capitalize()]), kind, func(k): kind = k; vendor = "all"; sel = ""; refresh()); ko.custom_minimum_size.y = Layout.tap(); bar.add_child(ko)
 	else:
-		for k in KINDS: bar.add_child(Kit.btn(k, func(): kind = k; vendor = "all"; sel = ""; refresh(), "pri" if k == kind else "", 14))
+		for k in KINDS: bar.add_child(Kit.btn(k, func(): kind = k; vendor = "all"; sel = ""; refresh(), Kit.on_kind() if k == kind else "", 14))
 	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not Layout.phone: bar.add_child(sp)
 	var vendors := []
@@ -288,7 +288,7 @@ func _parts(root: Control) -> void:
 		var specs := " · ".join(Kit.specs_of(it).slice(0, 2).map(func(s): return "%s:%s" % [s[0], s[1]]))
 		var txt := "%-34s %-44s %9s %6s %6s" % [str(it.name).left(34), specs.left(44), Kit.usd(o.unitPrice) if o.available else "—", ("%s mo" % o.leadMonths) if o.available else "", str(int(b.g.inventory.get(it.id, 0)))]
 		if Layout.phone: txt = "%s\n%s · %s · have %d" % [str(it.name), Kit.usd(o.unitPrice) if o.available else "unavailable", ("%s mo lead" % o.leadMonths) if o.available else "not shipping", int(b.g.inventory.get(it.id, 0))]
-		var rb := Kit.btn(txt, func(): sel = it.id; bmsg = ""; refresh(), "pri" if sel == it.id else "", 13); rb.alignment = HORIZONTAL_ALIGNMENT_LEFT; rb.clip_text = not Layout.phone
+		var rb := Kit.btn(txt, func(): sel = it.id; bmsg = ""; refresh(), Kit.on_kind() if sel == it.id else "", 13); rb.alignment = HORIZONTAL_ALIGNMENT_LEFT; rb.clip_text = not Layout.phone
 		if Layout.phone: rb.custom_minimum_size.y = 64
 		if not o.available: rb.modulate = Color(1, 1, 1, 0.5)
 		lc.add_child(rb)

@@ -201,6 +201,8 @@ static func title(t: String, col: Color = TX) -> Label: return label(t, T_TITLE,
 static func section(t: String, col: Color = Color(0, 0, 0, 0)) -> HBoxContainer:
 	if col.a == 0.0: col = accent
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", SP_S); h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if quiet():
+		var q := Label.new(); q.text = t.to_upper(); q.label_settings = ls_caps(12, DIM); wrap_words(q, 12); h.add_child(q); return h
 	var bar := ColorRect.new(); bar.color = legible(col, PANEL_FILL, 3.0); bar.custom_minimum_size = Vector2(4, 18); bar.size_flags_vertical = Control.SIZE_FILL; bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(bar)
 	var l := Label.new(); l.text = t.to_upper(); l.label_settings = ls_bold(T_SECTION - 1, legible(col, PANEL_FILL, 4.5)); wrap_words(l, 12); h.add_child(l)
 	return h
@@ -224,11 +226,15 @@ static func no_click_focus(c: Control) -> void:
 			var x = instance_from_id(id)
 			if x != null: (x as Control).release_focus.call_deferred())
 
+## Every theme but High contrast is drawn quietly: flat cards, ghost buttons, colour only where it carries meaning.
+static func quiet() -> bool: return theme_id != "contrast"
+## The kind of a button that shows a chosen option (a quiet fill in the quiet themes, the primary colour in High contrast).
+static func on_kind() -> String: return "sel" if quiet() else "pri"
 static var accent := CY          # colour of the drawer being built (set by the app shell before a screen rebuilds)
 ## Frame for a drawer / workshop: thick accent edge on the side facing the hall, hard offset shadow.
 static func drawer_sb(acc: Color, full: bool) -> StyleBoxFlat:
 	var s := sb(deep(0.985), LINE.lerp(DEEP, 0.4), R_M, 1, 14)
-	if not full: s.border_width_left = 4; s.border_color = acc
+	if not full and not quiet(): s.border_width_left = 4; s.border_color = acc
 	s.shadow_color = Color(SHADOW.r, SHADOW.g, SHADOW.b, SHADOW.a * 0.8); s.shadow_size = 18; s.shadow_offset = Vector2(-8, 0) if not full else Vector2.ZERO
 	return s
 
@@ -240,7 +246,7 @@ static func dock_btn(t: String, key: String, col: Color, cb: Callable) -> Button
 	b.draw.connect(func():   # the tab's icon over its name, its number key in the corner
 		var on := int(b.get_meta("painted", 0)) == 1; var c: Color = b.get_meta("col")
 		var ink: Color = b.get_theme_color("font_color")
-		if b.size.y >= 50.0 and b.has_meta("icon"): Icons.draw(b, str(b.get_meta("icon")), Rect2((b.size.x - 26.0) * 0.5, 5.0, 26.0, 26.0), ink if on else legible(c, BTN_OFF, 3.0))
+		if b.size.y >= 50.0 and b.has_meta("icon"): Icons.draw(b, str(b.get_meta("icon")), Rect2((b.size.x - 26.0) * 0.5, 5.0, 26.0, 26.0), (ink if on else legible(c, BTN_OFF, 3.0)) if not quiet() else (legible(c, BTN_OFF, 4.5) if on else DIM))
 		if b.size.x >= 100.0 and not Layout.touch: b.draw_string(Fonts.regular, Vector2(b.size.x - 30.0, 19.0), str(b.get_meta("key")), HORIZONTAL_ALIGNMENT_RIGHT, 22.0, MIN_FONT, Color(ink, 0.55)))
 	return b
 
@@ -260,6 +266,13 @@ static func dock_set(b: Button, on: bool) -> void:
 ## Tab inside a drawer header.
 static func tab_btn(t: String, on: bool, col: Color, cb: Callable) -> Button:
 	var b := Button.new(); b.text = t.to_upper(); b.custom_minimum_size.y = Layout.tap(); b.focus_mode = focus_mode(); b.add_theme_stylebox_override("focus", focus_sb()); b.add_theme_font_size_override("font_size", 15); b.add_theme_font_override("font", Fonts.bold)
+	if quiet():   # a text tab: the open page is bright with a line of the drawer's colour under it, the others are dim
+		for st in ["normal", "hover", "pressed"]:
+			var q := StyleBoxFlat.new(); q.bg_color = Color(TX, 0.06) if st != "normal" and not on else Color(0, 0, 0, 0); q.set_corner_radius_all(R_S); q.content_margin_left = 10; q.content_margin_right = 10; q.content_margin_top = 6; q.content_margin_bottom = 6
+			if on: q.border_width_bottom = 2; q.border_color = legible(col, deep(), 3.0); q.corner_radius_bottom_left = 0; q.corner_radius_bottom_right = 0
+			b.add_theme_stylebox_override(st, q)
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(c, TX if on or c == "font_hover_color" else DIM)
+		b.pressed.connect(cb); return b
 	var base := col if on else BTN_OFF
 	for st in ["normal", "hover", "pressed"]:
 		var s := sb(base if st != "hover" or Layout.touch else _hov(base), OUTL if (dark or on) else legible(col, BTN_OFF, 3.0), R_M, 1 if (dark or on) else 2, 10); s.anti_aliasing = true; s.shadow_color = Color(SHADOW, SHADOW.a * 0.6); s.shadow_size = 4; s.shadow_offset = Vector2(0, 2)
@@ -278,10 +291,16 @@ static func _styles(kind: String) -> Dictionary:
 	if kind == "pri": base = PRI
 	elif kind == "go": base = GO
 	elif kind == "danger": base = DNG
-	if kind != "": edge = OUTL if dark else base.darkened(0.3)
-	var ink := BTN_INK if kind == "" else ink_on(base)
+	elif kind == "sel": base = SEL
+	if kind != "" and kind != "sel": edge = OUTL if dark else base.darkened(0.3)
+	var ink := BTN_INK if kind == "" or kind == "sel" else ink_on(base)
 	var mk := func(bg: Color, off: Vector2) -> StyleBoxFlat:
 		var s := sb(bg, edge.lerp(bg, 0.25) if kind == "" else bg.lightened(0.18), R_M, 1, 10); s.anti_aliasing = true
+		if quiet():   # a plain button is a ghost (a hairline and a faint fill); only the filled kinds carry colour, and none casts a shadow
+			if kind == "": s.border_color = edge.lerp(bg, 0.6)
+			elif kind == "sel": s.border_color = legible(accent, SEL, 3.0).lerp(bg, 0.35)
+			else: s.border_width_left = 0; s.border_width_right = 0; s.border_width_top = 0; s.border_width_bottom = 0
+			return s
 		s.shadow_color = Color(SHADOW, SHADOW.a * 0.6); s.shadow_size = 4 if off.x > 2.0 else 1; s.shadow_offset = Vector2(0, 2 if off.x > 2.0 else 0); return s
 	var pressed: StyleBoxFlat = mk.call(base.darkened(0.14), Vector2(1, 1))
 	pressed.content_margin_top += 2.0; pressed.content_margin_bottom -= 2.0   # the label sinks with the button
@@ -396,7 +415,7 @@ static func tabs(parent: Control, names: Array, current: String, cb: Callable) -
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 6)
 	for n in names:
 		var id: String = n[0] if n is Array else n; var nm: String = n[1] if n is Array else n
-		h.add_child(btn(nm, func(): cb.call(id), "pri" if id == current else "", 15))
+		h.add_child(btn(nm, func(): cb.call(id), ("sel" if quiet() else "pri") if id == current else "", 15))
 	parent.add_child(h); return h
 
 ## A panel in the game's sticker style: solid fill, 2px edge, hard offset shadow, title on an accent chip.
@@ -405,6 +424,11 @@ static func card_sb(edge := Color(0, 0, 0, 0), fill := Color(0, 0, 0, 0), bw := 
 	if fill.a == 0.0: fill = PANEL_FILL
 	# a console plate: a hairline edge and a soft shadow under it. A lit card (bw 3) has a 2 px accent edge and a faint glow of its colour.
 	var lit := bw >= 3
+	if quiet():   # flat: a plain card has no edge and no shadow, only its fill; a lit one or one given its own edge colour keeps a hairline
+		var plain := edge == PANEL_EDGE and not lit
+		var q := sb(fill, edge.lerp(fill, 0.55), R_M + 1, 0 if plain and dark else 1, pad); q.anti_aliasing = true
+		if plain and not dark: q.border_color = LINE.lerp(fill, 0.55)
+		return q
 	var s := sb(fill, edge.lerp(fill, 0.18) if lit else edge.lerp(fill, 0.3), R_M + 1, 1 if lit and dark else (2 if lit else 1), pad); s.anti_aliasing = true
 	s.shadow_color = Color(edge, 0.22) if lit and dark else Color(SHADOW, SHADOW.a * 0.55); s.shadow_size = 12 if lit else 8; s.shadow_offset = Vector2.ZERO if lit else Vector2(0, 3)
 	return s
@@ -413,6 +437,9 @@ static func card_sb(edge := Color(0, 0, 0, 0), fill := Color(0, 0, 0, 0), bw := 
 static func chip(t: String, col: Color, size := 13) -> PanelContainer:
 	var p := PanelContainer.new(); var s := sb(col, col.darkened(0.25), R_S - 1, 0 if dark else 1, 7); s.content_margin_top = 1; s.content_margin_bottom = 1
 	p.add_theme_stylebox_override("panel", s); p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if quiet():   # a tag is tinted, not a block of colour, and never stretches across its column
+		s.bg_color = tint(col, 0.2); s.set_border_width_all(0); p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		var q := Label.new(); q.text = t; q.label_settings = ls_bold(size, legible(col, tint(col, 0.2), 4.5)); p.add_child(q); return p
 	var l := Label.new(); l.text = t; l.label_settings = ls_bold(size, ink_on(col)); p.add_child(l); return p
 
 static var _lsb_cache := {}
@@ -437,6 +464,8 @@ static func panel(title := "", glow := false, parent: Control = null) -> Array:
 static func plate_head(title: String, col: Color) -> HBoxContainer:
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", SP_S); hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var ink := legible(col, PANEL_FILL, 4.5)
+	if quiet():
+		var q := Label.new(); q.text = title.to_upper(); q.label_settings = ls_caps(12, DIM); hb.add_child(q); return hb
 	var tick := ColorRect.new(); tick.color = ink; tick.custom_minimum_size = Vector2(4, 14); tick.size_flags_vertical = Control.SIZE_SHRINK_CENTER; tick.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(tick)
 	var l := Label.new(); l.text = title.to_upper(); l.label_settings = ls_caps(13, ink); hb.add_child(l)
 	var rule := ColorRect.new(); rule.color = Color(ink, 0.28); rule.custom_minimum_size = Vector2(12, 1); rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL; rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER; rule.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(rule)
@@ -453,7 +482,7 @@ static func ls_caps(size: int, col: Color) -> LabelSettings:
 ## A faint light from above on a panel (dark themes only): a short gradient under its top edge, drawn over the fill and under the content.
 static func sheen(p: Control, depth := 34.0) -> void:
 	p.draw.connect(func():
-		if not dark or p.size.y < depth * 1.5: return
+		if quiet() or not dark or p.size.y < depth * 1.5: return
 		var a := Color(1, 1, 1, 0.05); var z := Color(1, 1, 1, 0.0); var x0 := 2.0; var x1 := p.size.x - 2.0
 		p.draw_polygon(PackedVector2Array([Vector2(x0, 2), Vector2(x1, 2), Vector2(x1, depth), Vector2(x0, depth)]), PackedColorArray([a, a, z, z])))
 
@@ -595,6 +624,10 @@ static func tag(t: String, col: Color = CY) -> Control:
 static func tip(text: String) -> PanelContainer:
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", card_sb(legible(AM, TIPF, 3.0), TIPF, 2, 12)); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10); p.add_child(hb)
+	if quiet():   # a margin note, not a box: a thin amber line and dim text
+		var q := StyleBoxFlat.new(); q.bg_color = Color(0, 0, 0, 0); q.border_width_left = 2; q.border_color = Color(legible(AM, PANEL_FILL, 3.0), 0.6); q.content_margin_left = 10; q.content_margin_top = 2; q.content_margin_bottom = 2
+		p.add_theme_stylebox_override("panel", q); hb.add_child(Control.new()); hb.add_theme_constant_override("separation", 0)
+		hb.add_child(label(text, 13, DIM, true)); return p
 	var c := chip("TIP", Color(1.0, 0.82, 0.25), 12); c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; hb.add_child(c)
 	hb.add_child(label(text, 13, TIPX, true)); return p
 
@@ -970,11 +1003,12 @@ static func fold_panel(title: String, key: String, folds: Dictionary, on_toggle:
 		s.expand_margin_left = ex if logo == "" else 0.0; s.expand_margin_right = ex; s.expand_margin_top = 3; s.expand_margin_bottom = 3
 		return s
 	var normal: StyleBoxFlat = mk.call(tint(accent, 0.10) if not collapsed else Color(0, 0, 0, 0), 1.0 if not collapsed else 0.5)
+	if quiet(): normal = mk.call(Color(0, 0, 0, 0), 0.0); hb.add_theme_font_override("font", Fonts.caps); hb.add_theme_font_size_override("font_size", fs(12))
 	hb.add_theme_stylebox_override("normal", normal)
 	hb.add_theme_stylebox_override("hover", normal if Layout.touch else mk.call(tint(accent, 0.17), 1.0))
 	hb.add_theme_stylebox_override("pressed", mk.call(tint(accent, 0.24), 1.0)); hb.add_theme_stylebox_override("hover_pressed", mk.call(tint(accent, 0.24), 1.0))
 	hb.add_theme_stylebox_override("focus", focus_sb())
-	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]: hb.add_theme_color_override(c, TX)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]: hb.add_theme_color_override(c, DIM if quiet() and c == "font_color" else TX)
 	hb.pressed.connect(func(): folds[key] = not collapsed; on_toggle.call())
 	if logo != "":   # company logo to the left of the header
 		var hr := HBoxContainer.new(); hr.add_theme_constant_override("separation", 8); hr.add_child(Logo.make(logo, 30.0)); hr.add_child(hb); v.add_child(hr)
@@ -1160,6 +1194,7 @@ class KitTable extends VBoxContainer:
 					var l := c as Label
 					l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 					l.custom_minimum_size.x = minf(Kit.TextW.of(l), 96.0)
+					if Kit.quiet(): l.max_lines_visible = 2; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; l.tooltip_text = l.text; l.mouse_filter = Control.MOUSE_FILTER_PASS   # a grid row is two lines at most; the full text is in the tip
 				g.add_child(c)
 		add_child(g)
 		# a ledger: a rule under the head, a faint one under every row (drawn by the grid, behind its cells)

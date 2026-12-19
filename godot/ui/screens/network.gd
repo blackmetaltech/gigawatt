@@ -64,7 +64,7 @@ func _rebuild() -> void:
 	if sel.size() > 0: stats = b.q("evaluateCluster", [{"id": "draft", "name": cname, "rackIds": sel, "fabric": f}])
 	var root := VBoxContainer.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.add_theme_constant_override("separation", 10); add_child(root)
 	var hd := Kit.head_row(12); root.add_child(hd)
-	hd.add_child(Kit.label("SUPERCOMPUTER BUILDER", 26, Kit.CY)); if not Layout.phone: hd.add_child(Kit.label("Group online racks into one machine, wire its network, and see what it can train or serve.", 13, Kit.DIM, true))
+	hd.add_child(Kit.label("SUPERCOMPUTER BUILDER", 26, Kit.TX)); if not Layout.phone: hd.add_child(Kit.label("Group online racks into one machine, wire its network, and see what it can train or serve.", 13, Kit.DIM, true))
 	Kit.hint_fix(hd, app)
 	var nh = app.b.q("netHealth")
 	if nh is Dictionary and int(nh.level) > 0:
@@ -104,7 +104,7 @@ func _rebuild() -> void:
 		for r in free:
 			var dn := ""; for d in g.racks:
 				if d.id == r.designId: dn = d.name
-			fl.add_child(Kit.btn("%s · %s" % [BK.ell(dn, 18), "RK-%04d" % int(r.get("serial", 0))], func(): sel = sel.filter(func(x): return x != r.id) if sel.has(r.id) else sel + [r.id]; refresh(), "pri" if sel.has(r.id) else "", 12))
+			fl.add_child(Kit.btn("%s · %s" % [BK.ell(dn, 18), "RK-%04d" % int(r.get("serial", 0))], func(): sel = sel.filter(func(x): return x != r.id) if sel.has(r.id) else sel + [r.id]; refresh(), Kit.on_kind() if sel.has(r.id) else "", 12))
 		var br := HBoxContainer.new(); br.add_theme_constant_override("separation", 10); p1[1].add_child(br); br.add_child(Kit.btn("select all", func(): sel = free.map(func(r): return r.id); refresh(), "", 12)); br.add_child(Kit.btn("none", func(): sel = []; refresh(), "", 12))
 	var p2 := Kit.panel("2 · Wire the network", true, c1)
 	p2[1].add_child(Kit.btn("Auto-design for TRAINING", func(): _auto(tier), "go", 14)); p2[1].add_child(Kit.btn("Auto-design for INFERENCE (cheaper)", func(): _auto(0.0), "", 14))

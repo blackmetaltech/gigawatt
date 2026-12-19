@@ -52,7 +52,7 @@ func _rebuild() -> void:
 	var hd := HFlowContainer.new(); hd.add_theme_constant_override("h_separation", 10 if Layout.phone else 6); hd.add_theme_constant_override("v_separation", 10 if Layout.phone else 4); col.add_child(hd)
 	if not Layout.phone: hd.add_child(Kit.label("BUILD", 22, Kit.CY))   # phone: the tab already says Build
 	if g.halls.size() > 1 or not Layout.phone:
-		for i in g.halls.size(): hd.add_child(Kit.btn("%s · %s" % [BK.ell(g.halls[i].name, 22), g.halls[i].coolingClass], func(): app.hall.hall_i = i; app.hall.rebuild(); refresh(), "pri" if i == hi else "", 13))
+		for i in g.halls.size(): hd.add_child(Kit.btn("%s · %s" % [BK.ell(g.halls[i].name, 22), g.halls[i].coolingClass], func(): app.hall.hall_i = i; app.hall.rebuild(); refresh(), Kit.on_kind() if i == hi else "", 13))
 	if g.get("mode", "operator") == "learner":
 		var cp := Kit.panel("Datacenter 101 — do I need this?", true, col); ConceptsView.build(app, cp[1], ["power", "cooling", "chiller", "liquid", "rdhx", "pue", "ups"], func(): refresh())
 	var pc := Kit.panel("Power & cooling", true, col)
@@ -110,7 +110,7 @@ func _rebuild() -> void:
 	while up != null and _scroll == null: _scroll = up as ScrollContainer; up = up.get_parent()
 	var tb := HBoxContainer.new(); tb.add_theme_constant_override("separation", 10 if Layout.phone else 4); bp[1].add_child(tb)
 	for k in ["cooling", "power"]:
-		var kb := Kit.btn(k, func(): plant_kind = k; refresh(), "pri" if plant_kind == k else "", 12); kb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tb.add_child(kb)
+		var kb := Kit.btn(k, func(): plant_kind = k; refresh(), Kit.on_kind() if plant_kind == k else "", 12); kb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tb.add_child(kb)
 	var offers: Dictionary = b.q("offersAll")
 	for it in b.items.values():
 		if it.kind != plant_kind: continue

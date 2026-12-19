@@ -44,7 +44,7 @@ func _rebuild() -> void:
 	var b: Bridge = app.b; var g: Dictionary = b.g
 	var root := VBoxContainer.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.add_theme_constant_override("separation", 10); add_child(root)
 	var hd := Kit.head_row(12); root.add_child(hd)
-	hd.add_child(Kit.label("OPERATIONS", 26, Kit.CY))
+	hd.add_child(Kit.label("OPERATIONS", 26, Kit.TX))
 	hd.add_child(Kit.label(("" if Layout.phone else "People, money and end-of-life hardware.") + ("  " + msg if msg != "" else ""), 13, Kit.RD if msg_bad else Kit.DIM, true)); Kit.hint_fix(hd, app)
 	var sc := Kit.column(root, 0, true)
 	var top := VBoxContainer.new(); top.add_theme_constant_override("separation", 12); sc.add_child(top)
@@ -163,7 +163,7 @@ func _rebuild() -> void:
 	var blab := ["0 mo — skip: ships dead GPUs (3x burn-in failures)", "1 mo — standard", "2 mo — thorough (0.5x failures, +1 month lead)", "3 mo — exhaustive (0.25x failures, +2 months lead)"]
 	if Layout.phone: blab = ["0 mo · skip (3x fails)", "1 mo · standard", "2 mo · 0.5x fails", "3 mo · 0.25x fails"]
 	for m in 4:
-		var tb := Kit.btn(blab[m], func(): _act("setPolicy", [m, maint]), "pri" if m == burn else "", 12)
+		var tb := Kit.btn(blab[m], func(): _act("setPolicy", [m, maint]), Kit.on_kind() if m == burn else "", 12)
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bh.add_child(tb)
 	_wide(bh)
 	opp[1].add_child(Kit.label("MAINTENANCE" if Layout.phone else "MAINTENANCE — how hard you fight hardware decay", 11, Kit.DIM))
@@ -171,7 +171,7 @@ func _rebuild() -> void:
 	var mlab := ["Reactive — $0", "Preventive — $150/rack/mo (0.75x failures)", "Premium — $400/rack/mo (0.55x failures)"]
 	if Layout.phone: mlab = ["Reactive · $0", "Preventive · $150/rack · 0.75x", "Premium · $400/rack · 0.55x"]; mh.add_theme_constant_override("h_separation", 12); mh.add_theme_constant_override("v_separation", 12)
 	for l in 3:
-		var mb := Kit.btn(mlab[l], func(): _act("setPolicy", [burn, l]), "pri" if l == maint else "", 12)
+		var mb := Kit.btn(mlab[l], func(): _act("setPolicy", [burn, l]), Kit.on_kind() if l == maint else "", 12)
 		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; mh.add_child(mb)
 	_wide(mh)
 	if not Layout.phone: opp[1].add_child(Kit.label("Applies to racks placed from now on and to future failures. Maintenance contracts currently cost %s per month." % Kit.usd(float(pv.get("maintenanceUSD", 0.0))), 11, Kit.DIM, true))
@@ -231,10 +231,10 @@ func _rebuild() -> void:
 			fh.get_child(1).custom_minimum_size.y = Layout.tap()
 			fh.add_child(po); fh.add_child(pm); po.custom_minimum_size.x = 140.0; pm.custom_minimum_size.x = 140.0; fh.add_theme_constant_override("v_separation", 12)
 		for c in ([] if Layout.phone else [2.0e6, 1.0e7, 5.0e7]):
-			var cb := Kit.btn(Kit.usd(c), func(): fw_commit = c; refresh(), "pri" if is_equal_approx(fw_commit, c) else "", 12)
+			var cb := Kit.btn(Kit.usd(c), func(): fw_commit = c; refresh(), Kit.on_kind() if is_equal_approx(fw_commit, c) else "", 12)
 			fh.add_child(cb)
 		for mm in ([] if Layout.phone else [12, 24, 36]):
-			var mtb := Kit.btn("%d mo" % mm, func(): fw_months = mm; refresh(), "pri" if fw_months == mm else "", 12)
+			var mtb := Kit.btn("%d mo" % mm, func(): fw_months = mm; refresh(), Kit.on_kind() if fw_months == mm else "", 12)
 			fh.add_child(mtb)
 		var qq = b.q("frameworkQuote", [fw_vendor, int(fw_commit), fw_months]); if typeof(qq) != TYPE_DICTIONARY: qq = {}
 		var sgn := Kit.btn("Sign framework", func():

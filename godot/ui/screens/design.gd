@@ -88,9 +88,9 @@ func _rebuild() -> void:
 					break
 	var root := VBoxContainer.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.add_theme_constant_override("separation", 10); add_child(root)
 	var hd := Kit.head_row(8 if not Layout.phone else 10); root.add_child(hd)
-	hd.add_child(Kit.label("DESIGN LAB", 26, Kit.CY))
-	hd.add_child(Kit.btn("① Tray bench" if not Layout.compact else "① Tray", func(): tab = "tray"; refresh(), "pri" if tab == "tray" else ""))
-	hd.add_child(Kit.btn("② Rack bench" if not Layout.compact else "② Rack", func(): tab = "rack"; refresh(), "pri" if tab == "rack" else ""))
+	hd.add_child(Kit.label("DESIGN LAB", 26, Kit.TX))
+	hd.add_child(Kit.btn("① Tray bench" if not Layout.compact else "① Tray", func(): tab = "tray"; refresh(), Kit.on_kind() if tab == "tray" else ""))
+	hd.add_child(Kit.btn("② Rack bench" if not Layout.compact else "② Rack", func(): tab = "rack"; refresh(), Kit.on_kind() if tab == "rack" else ""))
 	var body: VBoxContainer = null
 	if _paged():
 		if Kit._wrapped(self): body = root   # the drawer already scrolls as one page (touch)
@@ -265,7 +265,7 @@ func _tray_picker(col: Control, ch: Dictionary) -> void:
 	var sk := HFlowContainer.new(); sk.add_theme_constant_override("h_separation", 5); sk.add_theme_constant_override("v_separation", 5); _gap(sk); ip[1].add_child(sk)
 	for s in ch.slots:
 		var filled := _cells(ch, s.kind).filter(func(x): return x != null).size()
-		sk.add_child(Kit.btn("%s %d/%d" % [ZONE.get(s.kind, s.kind), filled, int(s.count)], func(): sel_kind = s.kind; sel_idx = maxi(0, _cells(ch, s.kind).find(null)); refresh(), "pri" if active == s.kind else "", 13 if Layout.phone else 12))
+		sk.add_child(Kit.btn("%s %d/%d" % [ZONE.get(s.kind, s.kind), filled, int(s.count)], func(): sel_kind = s.kind; sel_idx = maxi(0, _cells(ch, s.kind).find(null)); refresh(), Kit.on_kind() if active == s.kind else "", 13 if Layout.phone else 12))
 	for s in ch.slots:
 		if s.kind == active:
 			ip[1].add_child(Kit.label(("Needs ≥ %d" % int(s.required) if s.get("required") != null else "Optional") + ((" · accepts " + " / ".join(s.accepts)) if s.get("accepts") != null else ""), 11, Kit.DIM, true))
@@ -287,7 +287,7 @@ func _tray_picker(col: Control, ch: Dictionary) -> void:
 		if shown > 60: break
 		var it: Dictionary = o.item; var r := HBoxContainer.new(); r.add_theme_constant_override("separation", 6); ip[1].add_child(r)
 		var specs := " · ".join(Kit.specs_of(it).slice(0, 3 if not Layout.phone else 2).map(func(x): return "%s: %s" % [x[0], x[1]]))
-		var rb := BK.wrap_btn(Kit.btn("%s\n%s · %s" % [str(it.name), specs, Kit.usd(o.unitPrice) if o.available else "ships %d" % int(it.availableFrom)], func(): if o.available: _install(ch, it.id); app.sfx("click"); refresh(), "pri" if cur_id == it.id else "", 12))
+		var rb := BK.wrap_btn(Kit.btn("%s\n%s · %s" % [str(it.name), specs, Kit.usd(o.unitPrice) if o.available else "ships %d" % int(it.availableFrom)], func(): if o.available: _install(ch, it.id); app.sfx("click"); refresh(), Kit.on_kind() if cur_id == it.id else "", 12))
 		rb.disabled = not o.available; rb.set_meta("part", true); r.add_child(rb)
 		if o.available: r.add_child(Kit.btn("fill all", func(): var arr := _cells(ch, active).map(func(x): return x if x != null else it.id); sock[active] = arr; tmsg = ""; _flash = [active, -1]; refresh(), "", 11))
 	if later > (6 if Layout.compact else 30): ip[1].add_child(Kit.label("+%d more that are not shipping yet." % (later - (6 if Layout.compact else 30)), 11, Kit.DIM))
@@ -462,7 +462,7 @@ func _rack(root: Control, body: VBoxContainer) -> void:
 	var tb := GridContainer.new(); tb.columns = 2 if (Layout.compact or body != null) else 4; tb.add_theme_constant_override("h_separation", 6 if not Layout.phone else 10); tb.add_theme_constant_override("v_separation", 6 if not Layout.phone else 10)
 	ip[1].add_child(tb)
 	for k in [["switch", "ToR / switches"], ["tray", "Compute trays"], ["power", "Power"], ["storage", "Storage"]]:
-		var kb := Kit.btn(k[1], func(): rtab = k[0]; refresh(), "pri" if rtab == k[0] else "", 12 if not Layout.phone else 13); kb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tb.add_child(kb)
+		var kb := Kit.btn(k[1], func(): rtab = k[0]; refresh(), Kit.on_kind() if rtab == k[0] else "", 12 if not Layout.phone else 13); kb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tb.add_child(kb)
 	if not tap_place: ip[1].add_child(Kit.label(("Target: U%d. " % (sel_u + 1) if sel_u >= 0 else "No U selected — Add puts it in the best free spot (switches go to the top). ") + ("A part is armed — click an empty U to place it." if not armed.is_empty() else ""), 11, Kit.DIM, true))
 	var palette := []
 	if rtab == "tray":
@@ -479,7 +479,7 @@ func _rack(root: Control, body: VBoxContainer) -> void:
 	if tap_place: ip[1].add_child(Kit.label(("Adds at U%d — tap a part" % (sel_u + 1)) if sel_u >= 0 else "Tap a part to add it in the best free spot, or tap an empty U on the rack first.", 12, Kit.DIM, true))
 	for p in palette:
 		var on: bool = armed.get("id", "") == p.id; var r := HBoxContainer.new(); r.add_theme_constant_override("separation", 6); ip[1].add_child(r)
-		var rb := BK.wrap_btn(Kit.btn("%s\n%s%s" % [str(p.name), p.sub, (" · " + Kit.usd(p.price)) if p.price > 0 else ""], (func(): _place_at(units, {"kind": p.kind, "id": p.id}, sel_u); refresh()) if tap_place else (func(): armed = {} if on else {"kind": p.kind, "id": p.id}; refresh()), "pri" if on else "", 12))
+		var rb := BK.wrap_btn(Kit.btn("%s\n%s%s" % [str(p.name), p.sub, (" · " + Kit.usd(p.price)) if p.price > 0 else ""], (func(): _place_at(units, {"kind": p.kind, "id": p.id}, sel_u); refresh()) if tap_place else (func(): armed = {} if on else {"kind": p.kind, "id": p.id}; refresh()), Kit.on_kind() if on else "", 12))
 		rb.disabled = not p.ok; rb.set_meta("part", true); r.add_child(rb)
 		if not tap_place: var ab := Kit.btn("Add", func(): _place_at(units, {"kind": p.kind, "id": p.id}, sel_u); refresh(), "", 12); ab.disabled = not p.ok; r.add_child(ab)
 	if not tap_place: ip[1].add_child(Kit.label("Click a part to arm it and click the U where it should sit, or press Add. Zones are hints: ToR switches at the top, compute in the middle, power/storage at the bottom. Arrow keys move along the rack.", 11, Kit.DIM, true))
