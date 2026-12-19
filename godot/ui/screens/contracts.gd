@@ -13,6 +13,7 @@ var folds := {}
 var money := {}
 var hdr := {}            # fold key -> header panel (so an opened offer can be scrolled to the top)
 var opened_key := ""     # set when the player opens an offer: reveal it after the rebuild
+var show_all := false    # the list shows the five best offers until asked for the rest
 var seeded := false      # the first offer is opened once; after that the player decides
 const VNAMES := {"hpe": "HPE", "asus": "ASUS", "quanta": "Quanta (QCT)", "wiwynn": "Wiwynn", "cisco": "Cisco UCS", "inspur": "Inspur", "lenovo": "Lenovo", "supermicro": "Supermicro", "gigabyte": "Gigabyte", "foxconn": "Foxconn", "dell": "Dell", "nvidia": "NVIDIA"}
 static func _verdict() -> Dictionary:
@@ -77,12 +78,11 @@ func _rebuild() -> void:
 	var root := VBoxContainer.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.add_theme_constant_override("separation", 10); add_child(root)
 	if Layout.touch: root.offset_right = -10.0   # the touch scroll cue (a thin bar drawn over the drawer's right edge) must not sit on the cards' borders
 	var hd := Kit.head_row(12); root.add_child(hd)
-	hd.add_child(Kit.label("CLIENTS" if Layout.compact else "CUSTOMERS & CONTRACTS", 26, Kit.CY))
-	if not Layout.phone: hd.add_child(Kit.label("Sign now, deploy within the ramp window — or wait until you can serve at once.", 13, Kit.DIM, true)); Kit.hint_fix(hd, app)
+	hd.add_child(Kit.label("Customers", 28, Kit.TX))
 	if msg != "": root.add_child(Kit.label(msg, 14, Kit.CY, true))
 	var lr := Kit.cols2(root); var left: VBoxContainer = lr[0]; var right: VBoxContainer = lr[1]
 	hdr.clear()
-	left.add_child(Kit.label("MARKET OFFERS (%d)" % g.availableContracts.size(), 14, Kit.CY))
+	left.add_child(Kit.section("Offers · %d" % g.availableContracts.size()))
 	if g.availableContracts.is_empty(): _empty(left, "No offers right now — new ones appear every month.", "Next month ▶", func(): app.next_month())
 	var offers: Array = g.availableContracts.duplicate()
 	var mq = b.q("offerMoney"); money = mq if mq is Dictionary else {}
@@ -90,8 +90,10 @@ func _rebuild() -> void:
 		if a.has("renewalOf") != b2.has("renewalOf"): return a.has("renewalOf")   # renewals first, then most profitable
 		return float(money.get(a.id, {}).get("profitMo", 0)) > float(money.get(b2.id, {}).get("profitMo", 0)))
 	for c in offers: if not folds.has("o" + str(c.id)): folds["o" + str(c.id)] = true   # every offer starts collapsed...
-	if not seeded and not offers.is_empty(): seeded = true; folds["o" + str(offers[0].id)] = false   # ...except the best one, once
-	for c in offers: _offer(left, c)
+	if OS.get_environment("GW_OPEN") != "" and not seeded and not offers.is_empty(): seeded = true; folds["o" + str(offers[0].id)] = false   # docs shots: one offer open   # ...except the best one, once
+	var shown: Array = offers if show_all else offers.slice(0, 5)   # five at a time: the best five first
+	for c in shown: _offer(left, c)
+	if offers.size() > shown.size(): left.add_child(Kit.btn("Show %d more" % (offers.size() - shown.size()), func(): show_all = true; refresh(), "", 13))
 	var hp := Kit.fold_panel("How contracts work", "help", folds, refresh, false, left, true)   # collapsed: it used to eat 40% of a phone screen before any offer
 	hp[1].add_child(Kit.label("Customers pay for capacity: training customers rent a big coherent cluster by the GPU-hour; inference customers pay per million tokens. Each offer shows what it needs and what you still lack — hit EASY PATH and the game orders, installs, deploys and assigns it for you.", 13, Kit.TX, true))
 	if str(g.get("mode", "operator")) == "learner": hp[1].add_child(Kit.label(Kit.TERMS, 12, Kit.DIM, true))
@@ -105,9 +107,9 @@ func _rebuild() -> void:
 		var cp := Kit.panel("Your capacity (accelerators)", false, right)
 		cp[1].add_child(Kit.stats([["Clustered", Kit.num(p.online)], ["Online, free", Kit.num(p.freeOnline)], ["Commissioning", Kit.num(p.installing)], ["Warehouse", Kit.num(p.warehouse)], ["On order", Kit.num(p.ordered)]], 3))
 	if pend.size() > 0:
-		right.add_child(Kit.label("SIGNED — AWAITING DEPLOYMENT (%d)" % pend.size(), 14, Kit.CY))
+		right.add_child(Kit.section("Signed, not deployed · %d" % pend.size()))
 		for a in pend: _pending(right, a)
-	right.add_child(Kit.label("SERVING (%d)" % live.size(), 14, Kit.CY))
+	right.add_child(Kit.section("Serving · %d" % live.size()))
 	if live.is_empty() and pend.is_empty() and not offers.is_empty() and not nocap:
 		var first := "o" + str(offers[0].id)
 		_empty(right, "No customers yet — open an offer and sign it, or hit EASY PATH.", "Show the best offer", func(): folds[first] = false; _toggled(first))
@@ -210,15 +212,19 @@ func _offer(parent: Control, c: Dictionary) -> void:
 	var at_gpus := (" at %s GPUs" % Kit.num(int(c.minAccelerators))) if int(m.get("perExtraAcceleratorMo", 0)) > 0 else ""
 	var facts := "%s · %s/mo%s · %d mo" % [c.model.name, Kit.usd(float(m.monthly)), at_gpus, int(c.durationMonths)] if not m.is_empty() else "%s · %d mo" % [c.model.name, int(c.durationMonths)]
 	var key := "o" + str(c.id)
-	var pn := Kit.fold_panel(("↻ " if renew else "") + "%s · %s" % [c.customer, facts], key, folds, func(): _toggled(key), true, parent, true, str(c.customer)); var v: VBoxContainer = pn[1]
+	var vq: String = str(b.q("contractFit", [c.id]).get("verdict", "none"))
+	var st: Array = {"ready": [Kit.GR, "Ready now"], "building": [Kit.AM, "Buildable"], "short": [Kit.RD, "Need hardware"], "none": [Kit.RD, "No cluster"]}.get(vq, [Kit.DIM, ""])
+	var pn := Kit.row_card(parent, key, folds, func(): _toggled(key), str(c.customer), "%s%s · %d months" % ["Repeat · " if renew else "", c.model.name, int(c.durationMonths)], ("%s/mo" % Kit.usd(float(m.monthly))) if not m.is_empty() else "", Kit.TX, st[1], st[0], str(c.customer)); var v: VBoxContainer = pn[1]
 	hdr[key] = pn[0]
-	for x in pn[0].find_children("*", "Button", true, false): (x as Button).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; break
 	if bool(folds.get(key, true)): return   # collapsed: don't build the (expensive) body until it is opened
 	var f: Dictionary = b.q("contractFit", [c.id]); var opts: Array = b.q("buildOptions", [c.id, null])
 	var t: bool = c.kind == "training"
 	# --- the decision, at the top: money, verdict, the one primary action
-	if mline != "": v.add_child(Kit.label(mline, 17, Kit.GR, true))
-	var vd: Array = _verdict()[f.verdict]; v.add_child(Kit.label(vd[1], 13, vd[0], true))
+	var plain: String = {"ready": "You can serve this today.", "building": "You can build this in time.", "short": "You need more hardware first.", "none": "You have no cluster yet."}.get(str(f.verdict), "")
+	if not m.is_empty():
+		var mh := HBoxContainer.new(); mh.add_theme_constant_override("separation", 12); v.add_child(mh)
+		mh.add_child(Kit.label("+%s" % Kit.usd(float(m.monthly)), 28, Kit.GR)); var per := Kit.label("a month for %d months\n%s in total" % [int(c.durationMonths), Kit.usd(float(m.total))], 13, Kit.DIM); per.size_flags_vertical = Control.SIZE_SHRINK_CENTER; mh.add_child(per)
+	v.add_child(Kit.label(plain, 15, Kit.TX, true))
 	var fit: Array = opts.filter(func(o): return o.fitsRamp)
 	var easy_ok: Array = opts.filter(func(o): return o.get("canStartEasy", false))
 	easy_ok.sort_custom(func(x, y): return float(x.get("orderCost", x.cost)) < float(y.get("orderCost", y.cost)))
@@ -240,8 +246,11 @@ func _offer(parent: Control, c: Dictionary) -> void:
 		else: _sign(c, f), sign_kind, 14 if Layout.phone else 13)
 	h.add_child(sb2)
 	if f.verdict == "short": h.add_child(Kit.btn("Plan capacity →", func(): app.go("shop"), Kit.on_kind() if risky else "", 13))
-	# --- details below
-	v.add_child(Kit.hsep())
+	# --- everything else is behind one tap
+	var dk := "d" + str(c.id); var d_closed: bool = folds.get(dk, true)
+	v.add_child(Kit.link("Hide the numbers ▴" if not d_closed else "Show the numbers ▾", func(): folds[dk] = not d_closed; refresh(), 13))
+	if d_closed: return
+	if mline != "": v.add_child(Kit.label(mline, 13, Kit.DIM, true))
 	if renew and Layout.phone: v.add_child(Kit.label("↻ Repeat customer · priced +5%", 13, Kit.AM, true))
 	elif renew: v.add_child(Kit.label("↻ %s liked your last contract and wants a bigger one — priced +5%%." % c.renewalOf, 13, Kit.AM, true))
 	v.add_child(_rich("[b]%s[/b]  [color=#%s]%sB%s · %s[/color]" % [c.model.name, Kit.DIM.to_html(false), Kit.num(c.model.paramsB, 1), (" (%sB active)" % Kit.num(c.model.activeParamsB, 1)) if c.model.activeParamsB != c.model.paramsB else "", c.kind], 15))
@@ -275,7 +284,8 @@ func _rack_assign(parent: Control, contract_id: String) -> void:
 func _pending(parent: Control, a: Dictionary) -> void:
 	var b: Bridge = app.b; var c: Dictionary = a.contract
 	var left: int = int(a.get("deployBy", a.startMonth + 4)) - int(b.g.month)
-	var pn := Kit.fold_panel("%s · %s · deploy by %s" % [c.customer, c.model.name, Kit.date_of(a.get("deployBy", a.startMonth + 4))], "p" + str(c.id), folds, refresh, true, parent, true, str(c.customer)); var v: VBoxContainer = pn[1]
+	var pn := Kit.row_card(parent, "p" + str(c.id), folds, refresh, str(c.customer), str(c.model.name), "", Kit.TX, "%s left" % Kit.plural(maxi(0, left), "month"), Kit.RD if left <= 1 else Kit.AM, str(c.customer)); var v: VBoxContainer = pn[1]
+	if bool(folds.get("p" + str(c.id), true)): return
 	v.add_child(Kit.label("deploy by %s · %s left" % [Kit.date_of(a.get("deployBy", a.startMonth + 4)), Kit.plural(maxi(0, left), "month")], 13, Kit.RD if left <= 1 else Kit.AM))
 	v.add_child(Kit.label(c.model.name, 15))
 	var f := _checks(v, c)
@@ -293,8 +303,8 @@ func _pending(parent: Control, a: Dictionary) -> void:
 
 func _serving(parent: Control, a: Dictionary) -> void:
 	var b: Bridge = app.b; var c: Dictionary = a.contract
-	var pn := Kit.fold_panel("%s · %s · %d mo left" % [c.customer, c.model.name, maxi(0, int(c.durationMonths) - int(a.monthsServed))], "s" + str(c.id), folds, refresh, false, parent, true, str(c.customer)); var v: VBoxContainer = pn[1]
-	v.add_child(Kit.tag("serving", Kit.GR)); v.add_child(Kit.label(c.model.name, 15))
+	var pn := Kit.row_card(parent, "s" + str(c.id), folds, refresh, str(c.customer), "%s · %d months left" % [c.model.name, maxi(0, int(c.durationMonths) - int(a.monthsServed))], "", Kit.TX, "Serving", Kit.GR, str(c.customer)); var v: VBoxContainer = pn[1]
+	if bool(folds.get("s" + str(c.id), true)): return
 	v.add_child(Kit.label("%d/%d mo · SLA misses %d" % [int(a.monthsServed), int(c.durationMonths), int(a.slaMisses)], 13))
 	var names := []; for id in a.clusterIds:
 		var nm: String = id; for cl in b.g.clusters:

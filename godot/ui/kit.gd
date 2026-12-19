@@ -987,6 +987,44 @@ static func refresh_keep(node: Control) -> void:
 ## Collapsible panel. `folds` is a persistent Dictionary (key -> bool collapsed); toggling calls `on_toggle`.
 ## The header is a disclosure row, not a button: chevron (▸ closed / ▾ open), accent bar on the left, a soft accent tint
 ## when open; its hover / press highlight spans the card's full inner width. Long titles wrap.
+## A list row that opens. Closed it is one calm line: a logo, a name with one dim line under it, and on the right one figure and a status.
+## Open, `body` (returned second) holds the rest. `folds[key]` true = closed (the default).
+static func row_card(parent: Control, key: String, folds: Dictionary, on_toggle: Callable, title: String, sub: String, fig := "", fig_col := TX, status := "", status_col := DIM, logo := "") -> Array:
+	var collapsed: bool = folds.get(key, true)
+	var p := PanelContainer.new(); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ps := StyleBoxFlat.new(); ps.bg_color = PANEL_FILL if collapsed else PANEL_FILL.lerp(TX, 0.035); ps.set_corner_radius_all(10); ps.anti_aliasing = true
+	if not quiet() or not dark: ps.set_border_width_all(1 if quiet() else 2); ps.border_color = LINE if quiet() else PANEL_EDGE
+	if not collapsed and quiet(): ps.set_border_width_all(1); ps.border_color = LINE.lerp(PANEL_FILL, 0.3)
+	p.add_theme_stylebox_override("panel", ps)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); p.add_child(v)
+	var hb := Button.new(); hb.focus_mode = focus_mode(); hb.custom_minimum_size.y = maxf(66.0, Layout.tap() + 14.0); hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hb.clip_contents = true
+	for st in ["normal", "hover", "pressed", "hover_pressed"]:
+		var q := StyleBoxFlat.new(); q.bg_color = Color(TX, 0.0 if st == "normal" or Layout.touch else 0.05); q.set_corner_radius_all(10); hb.add_theme_stylebox_override(st, q)
+	hb.add_theme_stylebox_override("focus", focus_sb())
+	hb.pressed.connect(func(): folds[key] = not collapsed; on_toggle.call())
+	var m := MarginContainer.new(); m.set_anchors_preset(Control.PRESET_FULL_RECT); m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right"]: m.add_theme_constant_override("margin_" + side, 14)
+	hb.add_child(m)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; m.add_child(h)
+	if logo != "":
+		var lg := Logo.make(logo, 36.0); lg.mouse_filter = Control.MOUSE_FILTER_IGNORE; lg.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(lg)
+	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", 1); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER; tv.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(tv)
+	var tl := Label.new(); tl.text = title; tl.label_settings = ls_bold(17, TX); tl.clip_text = true; tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; tv.add_child(tl)
+	if sub != "":
+		var sl := Label.new(); sl.text = sub; sl.label_settings = ls(13, DIM); sl.clip_text = true; sl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; tv.add_child(sl)
+	var rv := VBoxContainer.new(); rv.add_theme_constant_override("separation", 1); rv.size_flags_vertical = Control.SIZE_SHRINK_CENTER; rv.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(rv)
+	if fig != "":
+		var fl := Label.new(); fl.text = fig; fl.label_settings = ls_bold(17, fig_col); fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; rv.add_child(fl)
+	if status != "":
+		var stl := Label.new(); stl.text = "● " + status; stl.label_settings = ls(13, legible(status_col, PANEL_FILL, 4.5)); stl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; rv.add_child(stl)
+	var ch := Label.new(); ch.text = "▸" if collapsed else "▾"; ch.label_settings = ls(14, DIM); ch.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(ch)
+	v.add_child(hb)
+	var bm := MarginContainer.new(); bm.visible = not collapsed; v.add_child(bm)
+	bm.add_theme_constant_override("margin_left", 16); bm.add_theme_constant_override("margin_right", 16); bm.add_theme_constant_override("margin_top", 2); bm.add_theme_constant_override("margin_bottom", 16)
+	var body := VBoxContainer.new(); body.add_theme_constant_override("separation", 10); bm.add_child(body)
+	if parent: parent.add_child(p)
+	return [p, body]
+
 static func fold_panel(title: String, key: String, folds: Dictionary, on_toggle: Callable, glow := false, parent: Control = null, default_collapsed := false, logo := "") -> Array:
 	var collapsed: bool = folds.get(key, default_collapsed)
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", card_sb(accent if glow else PANEL_EDGE, PANEL_FILL, 3 if glow else 2, 12)); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
