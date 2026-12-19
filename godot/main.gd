@@ -53,6 +53,7 @@ var menu_btn: Button
 
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
+	BM.back_requested.connect(_on_back); BM.focus_lost.connect(_on_focus_lost)
 	Settings.load_all()
 	if Settings.ensure_gpu(): get_tree().quit(); return
 	if OS.has_environment("GW_THEME"): Settings.theme = OS.get_environment("GW_THEME")
@@ -89,6 +90,11 @@ func _ready() -> void:
 	if OS.get_environment("GW_TOUR") != "" and started: _tour(OS.get_environment("GW_TOUR"))
 	if OS.get_environment("GW_SITE_SCREEN") != "": _pick_site("operator", root.get_node("title"), true) if root.has_node("title") else _change_look()
 	if OS.get_environment("GW_SETTINGS") != "": _settings()
+	if OS.get_environment("GW_SAVES") != "":   # screenshots/tests: press Settings > Display > Saves like a player would
+		get_tree().create_timer(1.2).timeout.connect(func():
+			for n in settings_ui.find_children("*", "Button", true, false) if settings_ui != null else []:
+				if (n as Button).text.begins_with("Saves"): (n as Button).pressed.emit(); return
+			push_error("GW_SAVES: no Saves button found"))
 	if OS.get_environment("GW_AUTOPLAY") != "": quiet = true; var ap := OS.get_environment("GW_AUTOPLAY").split(":"); b.env("autoplay", [ap[0], int(ap[1])]);; quiet = false   # screenshots: "tycoon:48"
 	if OS.get_environment("GW_FF") != "": for i in int(OS.get_environment("GW_FF")): b.act("nextMonth")   # screenshots/tests: fast-forward
 	if OS.get_environment("GW_CONTINUE") != "" and b.qa("saves").size() > 0: _load_slot(str(b.qa("saves")[0].slot))   # tests: press CONTINUE
@@ -1422,6 +1428,7 @@ func _set_display(vb: VBoxContainer) -> void:
 	vb.add_child(ui_note); ui_note_upd.call()
 	vb.add_child(Kit.label("%s\n%s" % [Settings.adapter, "%s · %s" % [RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_current_rendering_method()]], 14, Kit.DIM, true))
 	vb.add_child(Kit.btn("Copy diagnostics (for bug reports)", func(): DisplayServer.clipboard_set(Settings.diagnostics(get_window())); toast("Diagnostics copied to the clipboard.", "good"), "", 15))
+	vb.add_child(Kit.btn("Saves: export, import, go back to a snapshot", func(): BmSavesPanel.open(self), "", 15))
 
 func _set_graphics(vb: VBoxContainer) -> void:
 	var names := ["Auto (%s)" % Settings.TIER_NAMES[Settings.detected]]; names.append_array(Settings.TIER_NAMES)
@@ -1593,17 +1600,22 @@ func _menu_do(a: String) -> void:
 func _autosave() -> void:
 	if started and b != null and end_ui == null: b.act("save", ["auto"])
 
+## Android Back: close the topmost thing, then leave the drawer, then the pause menu; it never quits a running game.
+func _on_back() -> void:
+	var m := modal()
+	if m != null and m.name != "title": pad._back()
+	elif not started: get_tree().quit()   # on the title there is nothing to lose
+	elif cur != "dash": show_screen("dash")
+	else: _menu()
+
+## The app left the foreground (home, another app, a call): stop the clock and write the autosave before the system may kill us.
+func _on_focus_lost() -> void:
+	if started and b != null and not OS.has_environment("GW_SMOKE"): speed = 0; _autosave()
+
+## The kit hears Back and focus changes first (BM.back_requested comes only when no kit panel, such as Saves, took the Back).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		Settings.focused = what == NOTIFICATION_APPLICATION_FOCUS_IN; Settings.apply_fps()
-		if what == NOTIFICATION_APPLICATION_FOCUS_OUT and started and b != null and not OS.has_environment("GW_SMOKE"): speed = 0; _autosave()
-	if what == NOTIFICATION_APPLICATION_PAUSED and started and b != null and not OS.has_environment("GW_SMOKE"): speed = 0; _autosave()   # Android: leaving the app
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:   # Android Back: close the topmost thing, then leave the drawer, then the pause menu; it never quits a running game
-		var m := modal()
-		if m != null and m.name != "title": pad._back()
-		elif not started: get_tree().quit()   # on the title there is nothing to lose
-		elif cur != "dash": show_screen("dash")
-		else: _menu()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_autosave()
 		if b != null: b.stop()

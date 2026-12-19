@@ -10,3 +10,4 @@ __pycache__/
 godot/android/build/
 godot/android/.build_version
 /build/
+tools/ios-qjs-spike/out

@@ -1,8 +1,35 @@
 import { createInterface } from "node:readline";
-import { mkdirSync, unlinkSync, writeFileSync, renameSync, existsSync, readFileSync } from "node:fs";
+import { mkdirSync, unlinkSync, openSync, writeSync, fsyncSync, closeSync, existsSync, copyFileSync, renameSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 const mem$2 = /* @__PURE__ */ new Map();
 globalThis.localStorage = { getItem: (k2) => mem$2.get(k2) ?? null, setItem: (k2, v2) => void mem$2.set(k2, v2), removeItem: (k2) => void mem$2.delete(k2) };
+function atomicWrite(f, data) {
+  const tmp = f + ".tmp";
+  const fd = openSync(tmp, "w");
+  try {
+    writeSync(fd, data);
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+  if (existsSync(f)) {
+    try {
+      copyFileSync(f, f + ".bak1");
+    } catch {
+    }
+  }
+  renameSync(tmp, f);
+}
+const readable = (f) => {
+  try {
+    if (!existsSync(f)) return null;
+    const t = readFileSync(f, "utf8");
+    JSON.parse(t);
+    return t;
+  } catch {
+    return null;
+  }
+};
 function useFileStorage(dir) {
   try {
     mkdirSync(dir, { recursive: true });
@@ -12,22 +39,16 @@ function useFileStorage(dir) {
   const file = (k2) => join(dir, encodeURIComponent(k2) + ".json");
   globalThis.localStorage = {
     getItem: (k2) => {
-      try {
-        const f = file(k2);
-        return existsSync(f) ? readFileSync(f, "utf8") : null;
-      } catch {
-        return null;
-      }
-    },
-    setItem: (k2, v2) => {
       const f = file(k2);
-      writeFileSync(f + ".tmp", v2);
-      renameSync(f + ".tmp", f);
+      return readable(f) ?? readable(f + ".bak1");
     },
+    setItem: (k2, v2) => atomicWrite(file(k2), v2),
     removeItem: (k2) => {
-      try {
-        unlinkSync(file(k2));
-      } catch {
+      for (const f of [file(k2), file(k2) + ".bak1"]) {
+        try {
+          unlinkSync(f);
+        } catch {
+        }
       }
     }
   };

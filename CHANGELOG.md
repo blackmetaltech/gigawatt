@@ -4,6 +4,17 @@ All notable changes to GIGAWATT. Format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-19 (alpha 7)
+
+Adds the BLACKMETAL kit and an Android port. The Android build is a preview-quality port: debug-signed, sideload only, arm64-v8a only, tested by the owner on one phone.
+
+Everything below under Added, Changed, Removed and Fixed that was listed as Unreleased is part of this release, including: BLACKMETAL kit saves with export/import, launch options and a splash screen; the mobile port (safe area, Back and focus handling, touch rework); a new app icon; and an iOS engine spike (not shipped).
+
+### Added
+- **Safer saves, and a way to move them.** The BLACKMETAL kit (`godot/addons/blackmetal`) is now part of the game: Settings has a **Saves** button to export every save to one `.bmsave` file, import it on another computer, or go back to an automatic snapshot. Saves and `settings.cfg` are written to a temp file, flushed, backed up (`.bak1`..) and renamed into place, a damaged file is restored from its backup at start, and a launch screen shows the studio banner. Graphics values passed by the BLACKMETAL launcher (`--bm-*`) are now only the default on a first run: once you change a graphics option in the game, your choice wins.
+
+- **Mobile port groundwork.** Android Back and the app going to the background now go through the kit (`BM.back_requested`, `BM.focus_lost`): Back no longer acts twice when the Saves sheet is open (it closes the sheet first), and leaving the app stops the clock and writes the autosave before the kit's pause snapshot. An iOS engine spike (`tools/ios-qjs-spike`) shows the engine bundle runs in QuickJS with identical results; see docs/MOBILE.md.
+
 ### Changed
 - **Website overhaul.** New home page: a calmer graphite-and-amber look, the hall in the hero, and the features told as six illustrated steps. The wiki is restyled to match.
 - **Net worth counts the halls and floor space you paid for.** A hall you build is carried at what it cost (shell plus every rack slot), and floor space you buy counts from the day you order it. Before, building a hall or buying floor lowered net worth by the full price for the rest of the game, although net worth is the score, four missions and the agent reward. Property you were given is not an asset: the hall every game starts with, and halls a scenario hands over, count 0, so a new game has the same net worth and the same board baseline and yearly revenue targets as before. Property is carried at cost, not written down like plant (0.6) and stock (0.8): equipment ages out, land and buildings are not written down in this model. Net worth ratings are easier to reach with the same play when you build halls; whether the rating thresholds should move is an open question.

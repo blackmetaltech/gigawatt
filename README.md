@@ -6,7 +6,7 @@
 
 The front-end is a **Godot 4** game (Vulkan, forward+, a 1 unit = 1 m scale-model datacenter). Every rule — physics of power and cooling, fabric bisection, MFU, inference capacity, contracts, markets, incidents — runs in a deterministic TypeScript engine that Godot drives through a headless Node sidecar.
 
-> **Alpha 6 (0.9.5).** Playable from 2020 to the end on Linux, Windows, macOS and Android, with mouse, controller or touch, but rough in places. Saves may not carry over between alphas. Tell us what broke or confused you in [issues](https://github.com/blackmetaltech/gigawatt/issues) or [discussions](https://github.com/blackmetaltech/gigawatt/discussions). Known gaps are listed in the [changelog](CHANGELOG.md).
+> **Alpha 7 (0.10.0).** Playable from 2020 to the end on Linux, Windows, macOS and Android, with mouse, controller or touch, but rough in places. Saves may not carry over between alphas. Tell us what broke or confused you in [issues](https://github.com/blackmetaltech/gigawatt/issues) or [discussions](https://github.com/blackmetaltech/gigawatt/discussions). Known gaps are listed in the [changelog](CHANGELOG.md).
 
 ![The hall](docs/screenshots/hall.png)
 
@@ -28,6 +28,8 @@ The front-end is a **Godot 4** game (Vulkan, forward+, a 1 unit = 1 m scale-mode
 The campaign runs Dec 2020 → Dec 2028. An **investor board** (Margaux Vance, Dev Okonkwo, Ilse Brandt) reviews your revenue every January from the second year on; three missed reviews in a row and you are fired (Learner mode only warns). Three months of negative cash is bankruptcy (Learner mode can't go bankrupt). Each January a **chapter card** sets the scene for the year, and now and then a **decision** with two honest answers lands on your desk. The story ends one of six ways (IPO, acquired by a hyperscaler, a steady independent, a fire sale, bankrupt, or fired), with an end screen that shows your revenue and cash over eight years, your best deal, your worst incident and how you compare with the rivals.
 
 Saves are versioned and stored in your user data folder: three slots plus a monthly autosave, and quitting saves automatically. Continue on the title screen resumes exactly where you left off, including the tutorial.
+
+Saves are written atomically with backups, and a damaged file is restored from its backup at start. **Settings ▸ Saves** exports all saves and settings to one `.bmsave` file, imports one (your current saves are snapshotted first), or goes back to an automatic snapshot. After an import, return to the title screen and Continue to load it.
 
 The Overview opens with a **Needs you now** card, the one thing worth doing next. A fresh game shows Overview, Customers and Supply; Facility, Operations, the Design Lab, the Supercomputer builder and the Codex appear as you need them (Tycoon mode shows everything from the start).
 

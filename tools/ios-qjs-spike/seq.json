@@ -1,0 +1,1 @@
+[{"id":1,"fn":"ping"},{"id":2,"fn":"init"},{"id":3,"fn":"env","name":"reset","args":[{"seed":7,"mode":"operator"}]},{"id":4,"fn":"env","name":"autoplay","args":["operator",24]},{"id":5,"fn":"env","name":"hash","args":[]},{"id":6,"fn":"act","name":"nextMonth","args":[]},{"id":7,"fn":"env","name":"hash","args":[]}]
