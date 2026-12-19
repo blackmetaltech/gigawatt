@@ -10,6 +10,17 @@ Adds the BLACKMETAL kit and an Android port. The Android build is a preview-qual
 
 Everything below under Added, Changed, Removed and Fixed that was listed as Unreleased is part of this release, including: BLACKMETAL kit saves with export/import, launch options and a splash screen; the mobile port (safe area, Back and focus handling, touch rework); a new app icon; and an iOS engine spike (not shipped).
 
+### Changed (interface)
+- **A quieter interface.** The owner's verdict on the old one: too much clutter, too high a cognitive load. Every theme except High contrast is now drawn flat: cards have no frames or shadows, plain buttons are faint outlines, tabs are text with an underline, the dock has no frames and each tab has a drawn icon. Colour is kept for meaning (net per month is green or red; the other top-bar figures are white). High contrast keeps its heavy edges on purpose.
+- **Screens are lists of rows that open.** Customers, Overview, Operations and Facility show one line per item (a name, one dim line, one figure, one status) and open on a click or tap. An open offer shows the monthly money, one plain sentence and one button; the requirement tables and build options are behind "Show the numbers". Customers lists the five best offers first. No offer opens by itself any more.
+- **Overview leads with one next step** and one button, then next month's cash as one number.
+- **Supply:** the explanations, the long platform text and the parts list are each behind a click; the hall check is one green line unless something is wrong.
+- **Top bar:** revenue and burn are no longer on it (both are on the Overview's Next month card).
+- Design Lab and Supercomputer: tip boxes folded away, parts are one line each with the specs in the tooltip. Their layout is otherwise unchanged and still dense.
+- Tables cut a cell at two lines; the full text is in the tooltip.
+
+Checked for this part: the screen smoke test (10 screens), the engine suite (428 tests), and screenshots of every screen at 1080p plus one each of the phone, Steam Deck and High contrast layouts, all on the software renderer. Not checked: a played session by hand, a real GPU, Windows, macOS, Android, controller navigation of the new rows.
+
 ### Added
 - **Safer saves, and a way to move them.** The BLACKMETAL kit (`godot/addons/blackmetal`) is now part of the game: Settings has a **Saves** button to export every save to one `.bmsave` file, import it on another computer, or go back to an automatic snapshot. Saves and `settings.cfg` are written to a temp file, flushed, backed up (`.bak1`..) and renamed into place, a damaged file is restored from its backup at start, and a launch screen shows the studio banner. Graphics values passed by the BLACKMETAL launcher (`--bm-*`) are now only the default on a first run: once you change a graphics option in the game, your choice wins.
 
