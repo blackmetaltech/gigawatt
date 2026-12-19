@@ -64,7 +64,7 @@ func _rebuild() -> void:
 	if sel.size() > 0: stats = b.q("evaluateCluster", [{"id": "draft", "name": cname, "rackIds": sel, "fabric": f}])
 	var root := VBoxContainer.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.add_theme_constant_override("separation", 10); add_child(root)
 	var hd := Kit.head_row(12); root.add_child(hd)
-	hd.add_child(Kit.label("SUPERCOMPUTER BUILDER", 26, Kit.TX)); if not Layout.phone: hd.add_child(Kit.label("Group online racks into one machine, wire its network, and see what it can train or serve.", 13, Kit.DIM, true))
+	hd.add_child(Kit.label("Supercomputer", 28, Kit.TX)); if not Layout.phone: hd.add_child(Kit.label("Group online racks into one machine, wire its network, and see what it can train or serve.", 13, Kit.DIM, true))
 	Kit.hint_fix(hd, app)
 	var nh = app.b.q("netHealth")
 	if nh is Dictionary and int(nh.level) > 0:
@@ -92,11 +92,11 @@ func _rebuild() -> void:
 		c1 = Kit.column(cols, 380, false, false, true)
 		cc = VBoxContainer.new(); cc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cc.add_theme_constant_override("separation", 10); cols.add_child(cc)
 		c3 = Kit.column(cols, 420, false, false, true)
-	if not Layout.phone: c1.add_child(Kit.tip("A cluster is racks + a network. Scale-up (NVLink, purple boxes) links GPUs inside a rack at TB/s; scale-out (InfiniBand/Ethernet, green/gold) links racks. Training needs both; inference mostly needs memory and tokens/s."))
+	if not Layout.phone:
+		var hw: Array = Kit.fold_panel("How this works", "how", _folds, refresh, false, c1, true); hw[1].add_child(Kit.label("A cluster is racks + a network. Scale-up (NVLink, purple boxes) links GPUs inside a rack at TB/s; scale-out (InfiniBand/Ethernet, green/gold) links racks. Training needs both; inference mostly needs memory and tokens/s.", 13, Kit.DIM, true))
 	if Layout.phone:
 		if str(g.get("mode", "operator")) == "learner":
 			var tf: Array = Kit.fold_panel("Plain-English terms", "terms", _folds, refresh, false, c1, true); tf[1].add_child(Kit.label(Kit.TERMS, 13, Kit.TX, true))
-	else: c1.add_child(Kit.terms_tip(app))
 	var p1 := Kit.panel("1 · Pick racks", true, c1)
 	if free.is_empty(): p1[1].add_child(Kit.label("No free online racks — deploy racks in Warehouse and wait for commissioning." + ("" if Layout.phone else " (You can also serve a customer straight from racks in Customers.)"), 12, Kit.DIM, true))
 	else:

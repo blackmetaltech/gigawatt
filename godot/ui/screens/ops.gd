@@ -2,6 +2,7 @@ class_name OpsScreen
 extends Control
 ## Operations: staffing, loans, hardware lifecycle (selling old racks), warehouse clearance.
 var app
+static var ofolds := {}   # which sections are closed (true); all three start closed unless one needs attention
 
 ## Rich text in the palette's text colour (the engine default is near-white: unreadable on the light themes).
 static func _rich(t: String, size := 15) -> RichTextLabel:
@@ -44,13 +45,15 @@ func _rebuild() -> void:
 	var b: Bridge = app.b; var g: Dictionary = b.g
 	var root := VBoxContainer.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.add_theme_constant_override("separation", 10); add_child(root)
 	var hd := Kit.head_row(12); root.add_child(hd)
-	hd.add_child(Kit.label("OPERATIONS", 26, Kit.TX))
-	hd.add_child(Kit.label(("" if Layout.phone else "People, money and end-of-life hardware.") + ("  " + msg if msg != "" else ""), 13, Kit.RD if msg_bad else Kit.DIM, true)); Kit.hint_fix(hd, app)
+	hd.add_child(Kit.label("Operations", 28, Kit.TX))
+	hd.add_child(Kit.label(("  " + msg if msg != "" else ""), 13, Kit.RD if msg_bad else Kit.DIM, true)); Kit.hint_fix(hd, app)
 	var sc := Kit.column(root, 0, true)
 	var top := VBoxContainer.new(); top.add_theme_constant_override("separation", 12); sc.add_child(top)
 	# --- team
 	var s: Dictionary = b.q("staffing")
-	var tp := Kit.panel("Team", true, top)
+	var staffed: bool = s.have >= s.needed
+	if not ofolds.has("team"): ofolds["team"] = staffed   # a section opens by itself only when it needs you
+	var tp := Kit.row_card(top, "team", ofolds, refresh, "Team", "%s · payroll %s a month" % [Kit.plural(int(s.have), "operator"), Kit.usd(s.monthlyCostUSD)], "", Kit.TX, "Fully staffed" if staffed else "%d short" % int(s.needed - s.have), Kit.GR if staffed else Kit.RD)
 	tp[1].add_child(Kit.label(("%d operators (you need %d)" % [int(s.have), int(s.needed)]) if s.have >= s.needed else ("%d of %d operators needed" % [int(s.have), int(s.needed)]), 20, Kit.GR if s.have >= s.needed else Kit.RD, true))
 	var full: bool = s.failureMult <= 1.01 and int(s.repairExtraMonths) < 1
 	if s.have > s.needed: tp[1].add_child(Kit.label("%s spare: %s/mo each on payroll. Fine as cover while the hall grows; let them go below if you want the money back." % [Kit.plural(int(s.have - s.needed), "operator"), Kit.usd(float(s.monthlyCostUSD) / maxf(1.0, float(s.have)))], 12, Kit.DIM, true))
@@ -67,7 +70,7 @@ func _rebuild() -> void:
 		var lg := _quiet_danger(Kit.btn("Let go 1", func(): Kit.confirm(self, "Let one operator go? Severance (%s) is paid now and you lose their capacity." % Kit.usd(float(s.severanceUSD)), func(): _act("fireStaff", [1]), "Let go"), "", 13))
 		lr.add_child(lg)
 	# --- debt
-	var dp := Kit.panel("Debt", true, top)
+	var dp := Kit.row_card(top, "debt", ofolds, refresh, "Loans", "7% a year · the limit grows with what you own", Kit.usd(g.debt), Kit.TX, "No debt" if g.debt <= 0 else "%s a month interest" % Kit.usd(g.debt * 0.07 / 12.0), Kit.GR if g.debt <= 0 else Kit.AM)
 	var interest: float = g.debt * 0.07 / 12.0
 	dp[1].add_child(Kit.stats([["Cash", Kit.usd(g.cash), Kit.GR if g.cash > 0 else Kit.RD], ["Debt", Kit.usd(g.debt), Kit.RD if g.debt > 0 else Kit.TX], ["Interest · 7% APR", "%s/mo" % Kit.usd(interest)]], 3))
 	var db := HFlowContainer.new(); db.add_theme_constant_override("h_separation", 8); db.add_theme_constant_override("v_separation", 6); dp[1].add_child(db)
@@ -88,7 +91,9 @@ func _rebuild() -> void:
 	rows.sort_custom(func(a, c): return a.residualPct < c.residualPct)
 	var dw: float = size.x if size.x > 200.0 else app.drawer_w("ops")
 	var cards: bool = Layout.phone or dw < 880.0   # the wide table needs ~800 px: below that every rack is a stacked card, nothing is clipped
-	var hp := Kit.panel("Hardware lifecycle" if cards else "Hardware lifecycle — %s · residual %s · quick-sale %s · asset value %s" % [Kit.plural(int(lc.totals.racks), "rack"), Kit.usd(lc.totals.residualUSD), Kit.usd(lc.totals.saleUSD), Kit.usd(lc.totals.assetValue)], false, sc)
+	if OS.get_environment("GW_OPEN") != "" and not ofolds.has("hw"): ofolds["hw"] = false; ofolds["team"] = false   # docs shots
+	var sellable: int = rows.filter(func(x): return str(x.get("advice", "")).find("sell") >= 0).size()
+	var hp := Kit.row_card(top, "hw", ofolds, refresh, "Hardware", "%s · sells for %s today" % [Kit.plural(int(lc.totals.racks), "rack"), Kit.usd(lc.totals.saleUSD)], Kit.usd(lc.totals.assetValue), Kit.TX, ("%d worth selling" % sellable) if sellable > 0 else "Nothing to do", Kit.AM if sellable > 0 else Kit.GR)
 	if cards and not rows.is_empty(): hp[1].add_child(Kit.label("%s · sells for %s · worth %s" % [Kit.plural(int(lc.totals.racks), "rack"), Kit.usd(lc.totals.saleUSD), Kit.usd(lc.totals.assetValue)], 13, Kit.TX, true))
 	if rows.is_empty(): _empty(hp[1], "No racks deployed yet — buy parts and install your first rack.", "Open Supply", func(): app.go("shop"))
 	elif cards:
@@ -127,8 +132,9 @@ func _rebuild() -> void:
 		if rows.size() > 60: hp[1].add_child(Kit.label("+%d more" % (rows.size() - 60), 12, Kit.DIM))
 		hp[1].add_child(Kit.label("Quick-sale pays 85% of residual value. Worst residuals first — old racks past their prime are the ones to replace.", 11, Kit.DIM, true))
 	# --- warehouse clearance
-	var sp := Kit.panel("Clear warehouse stock", false, sc)
 	var ids: Array = g.inventory.keys()
+	var wtot := 0.0; for id in ids: wtot += 0.6 * float(b.item(id).get("priceUSD", 0.0)) * int(g.inventory[id])
+	var sp := Kit.row_card(top, "wh", ofolds, refresh, "Warehouse stock", "%s on the shelf" % Kit.plural(ids.size(), "kind of part", "kinds of part"), Kit.usd(wtot) if wtot > 0 else "", Kit.TX, "Sells at 60%" if wtot > 0 else "Empty", Kit.DIM)
 	var vals := {}
 	for id in ids: vals[id] = 0.6 * float(b.item(id).get("priceUSD", 0.0)) * int(g.inventory[id])
 	ids.sort_custom(func(a, c): return vals[a] > vals[c])
@@ -156,7 +162,7 @@ func _rebuild() -> void:
 	var pol: Dictionary = g.get("policy", {})
 	var burn := int(pol.get("burnInMonths", 1)); var maint := int(pol.get("maintenance", 0))
 	var pv = b.q("preview"); if typeof(pv) != TYPE_DICTIONARY: pv = {}
-	var opp := Kit.panel("Operating policy", false, sc)
+	var opp := Kit.row_card(top, "pol", ofolds, refresh, "Policy", "Burn-in %s · maintenance %s" % [Kit.plural(burn, "month"), ["reactive", "preventive", "premium"][clampi(maint, 0, 2)]])
 	opp[1].add_child(Kit.label("BURN-IN" if Layout.phone else "BURN-IN — how long new racks soak before going live", 11, Kit.DIM))
 	var bh := HFlowContainer.new(); bh.add_theme_constant_override("h_separation", 6); bh.add_theme_constant_override("v_separation", 6); opp[1].add_child(bh)
 	if Layout.phone: bh.add_theme_constant_override("h_separation", 12); bh.add_theme_constant_override("v_separation", 12)
@@ -178,7 +184,7 @@ func _rebuild() -> void:
 	# --- vendor relationships & frameworks
 	var vq = b.q("vendors")
 	var vrows: Array = vq if typeof(vq) == TYPE_ARRAY else (vq.get("rows", []) if typeof(vq) == TYPE_DICTIONARY else [])
-	var vp := Kit.panel("Vendors" if Layout.phone else "Vendor relationships & frameworks", false, sc)
+	var vp := Kit.row_card(top, "ven", ofolds, refresh, "Vendors", "Relationships and framework deals")
 	if vrows.is_empty(): _empty(vp[1], "No vendor relationships yet — buy parts to earn them.", "Open Supply", func(): app.go("shop"))
 	for v in vrows:
 		var fw: Dictionary = v.get("framework") if v.get("framework") != null else {}
@@ -248,7 +254,7 @@ func _rebuild() -> void:
 	var rq = b.q("rivals"); if typeof(rq) != TYPE_DICTIONARY: rq = {}
 	var rrows: Array = rq.get("rivals", [])
 	var pidx := float(rq.get("priceIndex", 1.0))
-	var mp := Kit.panel("Market competition", false, sc)
+	var mp := Kit.row_card(top, "mkt", ofolds, refresh, "Competition", "Who else is selling compute")
 	var why := "Rivals are undercutting: contract offers are priced x%.2f." if pidx < 0.995 else ("Your scale commands a premium: contract offers are priced x%.2f." if pidx > 1.005 else "Contract offers are priced at list (x%.2f).")
 	if not Layout.phone: mp[1].add_child(Kit.label(why % pidx, 12, Kit.DIM, true))
 	mp[1].add_child(Kit.stats([["Price index", "x%.2f" % pidx, Kit.RD if pidx < 0.995 else (Kit.AM if pidx > 1.005 else Kit.TX)], ["Your accels", Kit.num(float(rq.get("playerAccels", 0.0)))], ["Your share", "%.1f%%" % float(rq.get("playerSharePct", 0.0))]], 3))

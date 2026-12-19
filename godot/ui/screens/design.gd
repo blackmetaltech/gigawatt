@@ -88,7 +88,7 @@ func _rebuild() -> void:
 					break
 	var root := VBoxContainer.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.add_theme_constant_override("separation", 10); add_child(root)
 	var hd := Kit.head_row(8 if not Layout.phone else 10); root.add_child(hd)
-	hd.add_child(Kit.label("DESIGN LAB", 26, Kit.TX))
+	hd.add_child(Kit.label("Design Lab", 28, Kit.TX))
 	hd.add_child(Kit.btn("① Tray bench" if not Layout.compact else "① Tray", func(): tab = "tray"; refresh(), Kit.on_kind() if tab == "tray" else ""))
 	hd.add_child(Kit.btn("② Rack bench" if not Layout.compact else "② Rack", func(): tab = "rack"; refresh(), Kit.on_kind() if tab == "rack" else ""))
 	var body: VBoxContainer = null
@@ -203,7 +203,7 @@ func _tray(root: Control, body: VBoxContainer) -> void:
 		if tmsg != "": bench[1].add_child(Kit.label(tmsg, 13, Kit.AM, true))
 		var col := Kit.column(cols, 640 if app.vw() > 2300.0 else 560, false, true)
 		var col2 := Kit.column(cols, 600, false, true) if app.vw() > 2300.0 else col   # ultrawide: two columns, the board gets the rest
-		col.add_child(Kit.tip("This is a server tray. Click a socket on the board and pick a part. Watch the Sizing advisor: GPUs set the power and NIC needs, CPUs set PCIe lanes and memory channels — and everything you add costs money per GPU-hour."))
+		var hw: Array = Kit.fold_panel("How this works", "how", _folds, refresh, false, col, true); hw[1].add_child(Kit.label("This is a server tray. Click a socket on the board and pick a part. Watch the Sizing advisor: GPUs set the power and NIC needs, CPUs set PCIe lanes and memory channels — and everything you add costs money per GPU-hour.", 13, Kit.DIM, true))
 		_tray_picker(col, ch)
 		info = [col2, col2]
 	elif _side():   # board and picker side by side, both the height of the screen
@@ -287,8 +287,8 @@ func _tray_picker(col: Control, ch: Dictionary) -> void:
 		if shown > 60: break
 		var it: Dictionary = o.item; var r := HBoxContainer.new(); r.add_theme_constant_override("separation", 6); ip[1].add_child(r)
 		var specs := " · ".join(Kit.specs_of(it).slice(0, 3 if not Layout.phone else 2).map(func(x): return "%s: %s" % [x[0], x[1]]))
-		var rb := BK.wrap_btn(Kit.btn("%s\n%s · %s" % [str(it.name), specs, Kit.usd(o.unitPrice) if o.available else "ships %d" % int(it.availableFrom)], func(): if o.available: _install(ch, it.id); app.sfx("click"); refresh(), Kit.on_kind() if cur_id == it.id else "", 12))
-		rb.disabled = not o.available; rb.set_meta("part", true); r.add_child(rb)
+		var rb := BK.wrap_btn(Kit.btn("%s   ·   %s" % [str(it.name), Kit.usd(o.unitPrice) if o.available else "ships %d" % int(it.availableFrom)], func(): if o.available: _install(ch, it.id); app.sfx("click"); refresh(), Kit.on_kind() if cur_id == it.id else "", 12))
+		rb.disabled = not o.available; rb.tooltip_text = specs; rb.set_meta("part", true); r.add_child(rb)
 		if o.available: r.add_child(Kit.btn("fill all", func(): var arr := _cells(ch, active).map(func(x): return x if x != null else it.id); sock[active] = arr; tmsg = ""; _flash = [active, -1]; refresh(), "", 11))
 	if later > (6 if Layout.compact else 30): ip[1].add_child(Kit.label("+%d more that are not shipping yet." % (later - (6 if Layout.compact else 30)), 11, Kit.DIM))
 	if not Layout.compact: ip[1].add_child(Kit.label("Click a socket on the board to target it, then click a part to install it there (it advances to the next empty socket). “fill all” populates every empty socket of that type. Arrow keys move between sockets.", 11, Kit.DIM, true))
