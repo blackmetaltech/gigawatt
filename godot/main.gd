@@ -349,6 +349,7 @@ func _dock_paint(d: Button, on: bool) -> void:
 		if Kit.dark: fill = Kit.BTN_OFF.lerp(col, 0.30 if on else 0.0); if st == "hover": fill = fill.lightened(0.07)
 		if Kit.quiet():   # quiet dock: no frames and no colour on the closed tabs; the open one has a faint fill and a line of its colour
 			var q := StyleBoxFlat.new(); q.bg_color = Color(Kit.TX, (0.09 if on else 0.0) + (0.05 if st == "hover" else 0.0)); q.set_corner_radius_all(7); q.anti_aliasing = true; q.set_content_margin_all(8)
+			if not Kit.dark: q.bg_color = Kit.PANEL_FILL if on or st == "hover" else Color(Kit.PANEL_FILL, 0.88)   # light themes: dark lettering needs its own light plate over the dark hall
 			if on: q.border_width_bottom = 2; q.border_color = Kit.legible(col, Kit.DEEP, 3.0)
 			if d.size.y >= 50.0 or d.custom_minimum_size.y >= 50.0: q.content_margin_top = 30.0; q.content_margin_bottom = 4.0
 			d.add_theme_stylebox_override(st, q); continue

@@ -124,7 +124,7 @@ func compute() -> void:
 			place[kind] = []
 			for i in _cnt(kind):
 				var idx := k; k += 1
-				var p5 := Vector2(bx0 + 36 + (idx % per) * wslot, y + 30 + (idx / per) * (SOCK.nic.y + 26)); place[kind].append(p5); silk.append([Vector2(p5.x, p5.y - 6), "PCIE5 x16 #%d" % (idx + 1), false, wslot - 10.0, "#%d" % (idx + 1), 24.0])
+				var p5 := Vector2(bx0 + 36 + (idx % per) * wslot, y + 30 + (idx / per) * (SOCK.nic.y + 26)); place[kind].append(p5); silk.append([Vector2(p5.x, p5.y - 1), "PCIE5 x16 #%d" % (idx + 1), false, wslot - 10.0, "#%d" % (idx + 1), 17.0])
 		var rows2: int = int(ceil(k / float(per)))
 		if cpu_band != null and place.has("cpu"): traces.append([Vector2(bx0 + 20, cpu_band.y + cpu_band.h / 2), Vector2(bx0 + 20, y + 20), 6, 5.0, true])
 		y += rows2 * (SOCK.nic.y + 26.0) + 54.0
@@ -222,10 +222,10 @@ func _soic(rc: Rect2, body: Color) -> void:   # grey package with white pins eit
 		var py := rc.position.y + (i + 0.5) * rc.size.y / n - 1.0
 		_fill(Rect2(rc.position.x, py, pw, 2.0), WH); _fill(Rect2(rc.end.x - pw, py, pw, 2.0), WH)
 
-func _socket_frame(rc: Rect2, lever := true) -> void:
-	_fill(rc, GY); var inner := rc.grow(-rc.size.x * 0.08); _pin_array(inner, DK, maxf(4.0, 5.0 * _k()))
-	var win := Rect2(rc.position + rc.size * 0.3, rc.size * 0.4); _fill(win, GY)
-	var bars := 4; for i in bars: _fill(Rect2(win.position + Vector2(win.size.x * 0.12, win.size.y * (0.1 + i * 0.22)), Vector2(win.size.x * 0.76, win.size.y * 0.12)), WH)
+func _socket_frame(rc: Rect2, lever := true) -> void:   # an EMPTY socket: a dark frame, so a fitted part is what catches the eye
+	_fill(rc, Color(0.2, 0.2, 0.22)); var inner := rc.grow(-rc.size.x * 0.08); _pin_array(inner, DK, maxf(4.0, 5.0 * _k()))
+	var win := Rect2(rc.position + rc.size * 0.22, rc.size * 0.56); _fill(win, Color(0.13, 0.13, 0.15))
+	draw_rect(rc, GYD, false, maxf(1.0, 1.6 * _k()))
 
 func _draw_gpu(rc: Rect2, it: Dictionary, vc: Color) -> void:
 	_fill(rc, GY); _pin_array(rc.grow(-rc.size.x * 0.05), DK, maxf(4.0, 5.0 * _k()))
@@ -381,7 +381,7 @@ func _draw() -> void:
 				if rr.size.x > fs * 3.0 and sh >= fs:
 					var strip := Rect2(rr.position.x, rr.end.y - sh, rr.size.x, sh); _fill(strip, Color(0.02, 0.03, 0.05, 0.86))
 					_ell(Vector2(strip.get_center().x, strip.end.y - (sh - fs) * 0.5 - 2.0), str(it.name), rr.size.x - 6.0, fs, Color(0.9, 0.94, 0.98), true)
-			if not filled and s.kind in ["accelerator", "cpu", "nic", "dpu"]: _label(rr, "%s%d" % [str(s.kind).to_upper().left(5), i], DK if s.kind in ["accelerator", "cpu"] else GY, 9, str(i))
+			if not filled and s.kind in ["accelerator", "cpu", "nic", "dpu"]: _label(rr, "%s%d" % [str(s.kind).to_upper().left(5), i], GY, 9, str(i))
 			var selected: bool = sel_kind == s.kind and sel_idx == i
 			if selected:
 				draw_rect(rr.grow(4.0 * k), Color(1, 1, 1, 0.95), false, 2.5); draw_rect(rr.grow(7.0 * k), Color(0.3, 0.9, 1.0, 0.4), false, 4.0)

@@ -196,46 +196,40 @@ func _tray(root: Control, body: VBoxContainer) -> void:
 	var info: Array
 	if body == null:   # desktop: bench | right column(s)
 		var cols := Kit.cols_row(); root.add_child(cols)
-		var bench := Kit.panel("Tray bench", true, cols); bench[0].size_flags_stretch_ratio = 1.6; bench[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var bench := Kit.panel("", false, cols); bench[0].size_flags_stretch_ratio = 1.6; bench[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_tray_tools(bench[1], ch, chl, false)
 		bench[1].add_child(bd)
-		_prose(bench[1], str(ch.codex.summary), 12)
 		if tmsg != "": bench[1].add_child(Kit.label(tmsg, 13, Kit.AM, true))
 		var col := Kit.column(cols, 640 if app.vw() > 2300.0 else 560, false, true)
 		var col2 := Kit.column(cols, 600, false, true) if app.vw() > 2300.0 else col   # ultrawide: two columns, the board gets the rest
-		var hw: Array = Kit.fold_panel("How this works", "how", _folds, refresh, false, col, true); hw[1].add_child(Kit.label("This is a server tray. Click a socket on the board and pick a part. Watch the Sizing advisor: GPUs set the power and NIC needs, CPUs set PCIe lanes and memory channels — and everything you add costs money per GPU-hour.", 13, Kit.DIM, true))
+		_tray_verdict(col, ch, parts, design, v, bf16)
 		_tray_picker(col, ch)
 		info = [col2, col2]
 	elif _side():   # board and picker side by side, both the height of the screen
 		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); body.add_child(row)
-		var bench := Kit.panel("Tray bench", true, row); bench[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var bench := Kit.panel("", false, row); bench[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var fr := ScrollContainer.new(); fr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; fr.custom_minimum_size.y = _row_h() - 64.0; fr.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bench[1].add_child(fr)
 		bd.fit_width = true; bd.custom_minimum_size.y = 200.0; bd.size_flags_vertical = Control.SIZE_FILL; fr.add_child(bd)   # finger-sized sockets: the board takes the width and scrolls in its frame
 		var side := _side_col(row, _side_w(), _row_h())
 		if tmsg != "": side.add_child(Kit.label(tmsg, 13, Kit.AM, true))
 		_tray_picker(side, ch)   # the picker first: a tapped socket's parts are at the top of the column, beside the board
+		_tray_verdict(side, ch, parts, design, v, bf16)
 		var tp := Kit.panel("Board", false, side); _tray_tools(tp[1], ch, chl, true)
 		info = _info_cols(body)
 	else:   # narrow: tools, the board at full width, its picker right under it
-		var bench := Kit.panel("Tray bench", true, body)
+		var bench := Kit.panel("", false, body)
 		_tray_tools(bench[1], ch, chl, true)
 		bd.fit_width = true; bd.custom_minimum_size.y = 200.0; bd.size_flags_vertical = Control.SIZE_FILL; bench[1].add_child(bd)
 		if tmsg != "": bench[1].add_child(Kit.label(tmsg, 13, Kit.AM, true))
+		_tray_verdict(body, ch, parts, design, v, bf16)
 		_tray_picker(body, ch)
 		info = _info_cols(body)
-	var vp := Kit.panel("Live validation", true, info[0])
-	var req_pcie: int = int(ch.pcieLanesAvail)
-	vp[1].add_child(Kit.stats([["Power", "%.1f kW" % (v.stats.watts / 1000.0)], ["Cost", Kit.usd(v.stats.costUSD)], ["Accelerators", str(int(v.stats.accels))], ["FP8 / BF16", "%s / %s PF" % [Kit.num(v.stats.tflopsFp8 / 1000.0, 1), Kit.num(bf16 / 1000.0, 1)]], ["HBM", "%s GB" % Kit.num(v.stats.memGB)], ["PCIe lanes", "%d/%d" % [int(v.stats.pcieLanesUsed), req_pcie]]], 2))
-	if parts.is_empty(): vp[1].add_child(Kit.issue("info", "Empty tray", "Nothing installed yet. Pick a socket and add accelerators, CPUs, memory and NICs — or press Auto-fill."))
-	else: Kit.issues(vp[1], v.issues)
-	var sr := _pair(); vp[1].add_child(sr)
-	var le := LineEdit.new(); Kit.style_edit(le, true); _tap(le); le.text = tname; le.placeholder_text = "Tray name"; le.set_meta("key", "tname"); le.custom_minimum_size.x = 120; le.size_flags_horizontal = Control.SIZE_EXPAND_FILL; le.text_changed.connect(func(t): tname = t); sr.add_child(le)
-	var has_err: bool = v.issues.any(func(i): return i.severity == "error")
-	var save := Kit.btn("SAVE TRAY", func(): var d := design.duplicate(); d["id"] = "tray-%d" % (g.trays.size() + 1); d["name"] = tname; tmsg = b.act("saveTray", [d]).message; app.sfx("buy"); refresh(), "go", 14); save.disabled = has_err or parts.is_empty(); sr.add_child(save)
-	_sizing(info[1], design)
-	var sp := Kit.panel("Saved trays", false, info[1])
-	if g.trays.is_empty(): sp[1].add_child(Kit.label("None yet. Fill the sockets, name the tray and press SAVE TRAY; saved trays go into racks on the Rack bench.", 12, Kit.DIM, true))
-	for t in g.trays: sp[1].add_child(Kit.label(("%s · %s · %s" % [t.id, t.name, b.item(t.chassisId).get("name", "")]) if not Layout.phone else str(t.name), 12, Kit.TX, true))
+	_sizing(info[0], design)
+	var sp: Array = Kit.row_card(info[1], "strays", _folds, refresh, "Saved trays", "They go into racks on the Rack bench", str(g.trays.size()))
+	if g.trays.is_empty(): sp[1].add_child(Kit.label("None yet. Fill the sockets, name the tray and save it.", 13, Kit.DIM, true))
+	for t in g.trays: sp[1].add_child(Kit.label(("%s · %s · %s" % [t.id, t.name, b.item(t.chassisId).get("name", "")]) if not Layout.phone else str(t.name), 13, Kit.TX, true))
+	var hw: Array = Kit.row_card(info[1], "how", _folds, refresh, "How this works", "GPUs set the power, processors set the lanes")
+	hw[1].add_child(Kit.label("This is a server tray. Click a socket on the board, then a part. \"Fill all\" fills every empty socket of that kind and opens the next step. Arrow keys move between sockets. GPUs decide how much power and network you need, processors decide PCIe lanes and memory channels, and everything you add costs money per GPU-hour.", 13, Kit.DIM, true))
 
 func _tray_tools(parent: Control, ch: Dictionary, chl: Array, stacked: bool) -> void:
 	var b: Bridge = app.b
@@ -256,42 +250,106 @@ func _tray_tools(parent: Control, ch: Dictionary, chl: Array, stacked: bool) -> 
 	br.add_child(af); br.add_child(cl)
 	if stacked: af.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-## Part picker for the selected socket: zone buttons, compatible parts (available first), remove / codex.
+## Plain names for the build steps.
+const STEP := {"accelerator": "Accelerators", "cpu": "Processors", "dimm": "Memory", "nic": "Network cards", "dpu": "Data processors", "nvme": "Drives", "psu": "Power supplies", "coldplate": "Cold plates", "switchchip": "Switch chips", "fan": "Fans"}
+
+## One short sentence out of a long check message; the whole text is under "Show the numbers".
+func _short(t: String) -> String:
+	var a := t.find(" ("); var z := t.find(")", a)
+	while a >= 0 and z > a:
+		t = t.left(a) + t.substr(z + 1); a = t.find(" ("); z = t.find(")", a)
+	var cut := t.find(". "); if cut > 0: t = t.left(cut + 1)
+	cut = t.find(" — "); if cut > 20: t = t.left(cut) + "."
+	return t
+
+## Why a part cannot be bought: still to come, or past its end of sale.
+func _off_word(it: Dictionary) -> String:
+	return "Ships %d" % int(it.availableFrom) if float(it.availableFrom) > float(app.b.year()) else "Discontinued"
+
+## Everything of this kind is fitted: open the next step that still has empty sockets.
+func _next_step(ch: Dictionary, kind: String) -> void:
+	if _cells(ch, kind).has(null): return
+	for s in ch.slots:
+		var i := _cells(ch, s.kind).find(null)
+		if i >= 0: sel_kind = s.kind; sel_idx = i; return
+
+## The build checklist: one line per kind of part. Only the current step is open and lists what you can buy for it.
 func _tray_picker(col: Control, ch: Dictionary) -> void:
-	var b: Bridge = app.b
 	var active := _active(ch)
-	var ip := Kit.panel("Install into: %s%s" % [ZONE.get(active, active), (" #%d" % (sel_idx + 1)) if sel_idx >= 0 else ""], true, col)
-	if Layout.phone: ip[1].add_theme_constant_override("separation", 12)
-	var sk := HFlowContainer.new(); sk.add_theme_constant_override("h_separation", 5); sk.add_theme_constant_override("v_separation", 5); _gap(sk); ip[1].add_child(sk)
+	var pn := Kit.panel("Build steps", false, col); var v: VBoxContainer = pn[1]; v.add_theme_constant_override("separation", 6 if not Layout.phone else 10)
 	for s in ch.slots:
-		var filled := _cells(ch, s.kind).filter(func(x): return x != null).size()
-		sk.add_child(Kit.btn("%s %d/%d" % [ZONE.get(s.kind, s.kind), filled, int(s.count)], func(): sel_kind = s.kind; sel_idx = maxi(0, _cells(ch, s.kind).find(null)); refresh(), Kit.on_kind() if active == s.kind else "", 13 if Layout.phone else 12))
-	for s in ch.slots:
-		if s.kind == active:
-			ip[1].add_child(Kit.label(("Needs ≥ %d" % int(s.required) if s.get("required") != null else "Optional") + ((" · accepts " + " / ".join(s.accepts)) if s.get("accepts") != null else ""), 11, Kit.DIM, true))
-	var opts: Array = b.q("slotOptions", [cid, active]).duplicate(); var cur_id = null
-	opts.sort_custom(func(x, y): return x.available and not y.available)   # what you can buy now first
-	if sel_idx >= 0: cur_id = _cells(ch, active)[sel_idx] if sel_idx < _cells(ch, active).size() else null
-	var ar := HBoxContainer.new(); ar.add_theme_constant_override("separation", 10)
-	if cur_id != null:   # what is in the socket now, and how to take it out: above the long list so it is never scrolled away
-		ip[1].add_child(Kit.label("In socket: " + str(b.item(cur_id).get("name", cur_id)), 13, Kit.TX, true))
-		ip[1].add_child(ar)
-		ar.add_child(Kit.btn("Remove" if Layout.compact else "Remove from socket", func(): var arr := _cells(ch, active); arr[sel_idx] = null; sock[active] = arr; refresh(), "", 12)); ar.add_child(Kit.btn("Codex", func(): app.learn(cur_id), "", 12))
-	if opts.is_empty(): ip[1].add_child(Kit.label("Nothing compatible exists for this socket.", 13, Kit.DIM))
-	var shown := 0; var later := 0
-	for o in opts:
-		if not o.available:
-			later += 1
-			if later > (6 if Layout.compact else 30): continue
-		shown += 1
-		if shown > 60: break
-		var it: Dictionary = o.item; var r := HBoxContainer.new(); r.add_theme_constant_override("separation", 6); ip[1].add_child(r)
-		var specs := " · ".join(Kit.specs_of(it).slice(0, 3 if not Layout.phone else 2).map(func(x): return "%s: %s" % [x[0], x[1]]))
-		var rb := BK.wrap_btn(Kit.btn("%s   ·   %s" % [str(it.name), Kit.usd(o.unitPrice) if o.available else "ships %d" % int(it.availableFrom)], func(): if o.available: _install(ch, it.id); app.sfx("click"); refresh(), Kit.on_kind() if cur_id == it.id else "", 12))
-		rb.disabled = not o.available; rb.tooltip_text = specs; rb.set_meta("part", true); r.add_child(rb)
-		if o.available: r.add_child(Kit.btn("fill all", func(): var arr := _cells(ch, active).map(func(x): return x if x != null else it.id); sock[active] = arr; tmsg = ""; _flash = [active, -1]; refresh(), "", 11))
-	if later > (6 if Layout.compact else 30): ip[1].add_child(Kit.label("+%d more that are not shipping yet." % (later - (6 if Layout.compact else 30)), 11, Kit.DIM))
-	if not Layout.compact: ip[1].add_child(Kit.label("Click a socket on the board to target it, then click a part to install it there (it advances to the next empty socket). “fill all” populates every empty socket of that type. Arrow keys move between sockets.", 11, Kit.DIM, true))
+		var kind: String = s.kind; var cur := _cells(ch, kind); var have: Array = cur.filter(func(x): return x != null); var on := active == kind
+		var names := []
+		for id in have:
+			var nm := str(app.b.item(id).get("name", id))
+			if not names.has(nm): names.append(nm)
+		var need: int = int(s.required) if s.get("required") != null else 0
+		var sub := ", ".join(names) if not names.is_empty() else ("Needs at least %d" % need if need > 0 else "Optional")
+		var done: bool = have.size() >= maxi(need, 1)
+		var rb := Kit.pick_row(("✓  " if done else "") + str(STEP.get(kind, kind)), sub, "%d / %d" % [have.size(), int(s.count)], on, func(): sel_kind = kind; sel_idx = maxi(0, _cells(ch, kind).find(null)); app.sfx("click"); refresh())
+		v.add_child(rb)
+		if on: _step_parts(v, ch, kind)
+
+## Put one part in; when that closes the last gap of its kind, move on to the next step.
+func _pick(ch: Dictionary, kind: String, id: String) -> void:
+	var had_gap := _cells(ch, kind).has(null)
+	_install(ch, id); app.sfx("click")
+	if had_gap: _next_step(ch, kind)
+	refresh()
+
+func _fill(ch: Dictionary, kind: String, id: String) -> void:
+	sock[kind] = _cells(ch, kind).map(func(x): return x if x != null else id); tmsg = ""; _flash = [kind, -1]; app.sfx("click")
+	_next_step(ch, kind); refresh()
+
+func _step_parts(parent: Control, ch: Dictionary, active: String) -> void:
+	var b: Bridge = app.b
+	var mg := MarginContainer.new(); mg.add_theme_constant_override("margin_left", 14 if not Layout.phone else 4); mg.add_theme_constant_override("margin_bottom", 8); parent.add_child(mg)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6 if not Layout.phone else 10); mg.add_child(v)
+	var cells := _cells(ch, active); var cur_id = cells[sel_idx] if sel_idx >= 0 and sel_idx < cells.size() else null
+	if cur_id != null:   # what is in the socket now, and how to take it out
+		var ar := HBoxContainer.new(); ar.add_theme_constant_override("separation", 12); v.add_child(ar)
+		var il := Kit.label("Socket %d holds %s" % [sel_idx + 1, str(b.item(cur_id).get("name", cur_id))], 13, Kit.DIM, true); ar.add_child(il)
+		ar.add_child(Kit.link("Remove", func(): var arr := _cells(ch, active); arr[sel_idx] = null; sock[active] = arr; refresh(), 13)); ar.add_child(Kit.link("Read about it", func(): app.learn(cur_id), 13))
+	var opts: Array = b.q("slotOptions", [cid, active]); var buy: Array = opts.filter(func(o): return o.available); var off: Array = opts.filter(func(o): return not o.available)
+	if buy.is_empty(): v.add_child(Kit.label("Nothing on sale fits this socket right now." if not off.is_empty() else "Nothing compatible exists for this socket.", 13, Kit.DIM, true))
+	for o in buy.slice(0, 60):
+		var it: Dictionary = o.item; var r := HBoxContainer.new(); r.add_theme_constant_override("separation", 6); v.add_child(r)
+		var rb := Kit.pick_row(str(it.name), _specs(it), Kit.usd(o.unitPrice), cur_id == it.id, func(): _pick(ch, active, it.id))
+		rb.set_meta("part", true); r.add_child(rb)
+		if cells.size() > 1:
+			var fa := Kit.btn("Fill all", func(): _fill(ch, active, it.id), "", 13); fa.disabled = not cells.has(null); r.add_child(fa)
+	if not off.is_empty():   # not for sale: one line until asked for
+		var key := "off_" + active; var closed: bool = _folds.get(key, true)
+		v.add_child(Kit.link("%s not on sale now %s" % [Kit.plural(off.size(), "part"), "▾" if closed else "▴"], func(): _folds[key] = not closed; refresh(), 13))
+		if not closed:
+			for o in off.slice(0, 30): v.add_child(Kit.pick_row(str(o.item.name), "", _off_word(o.item), false, func(): pass, true))
+
+func _specs(it: Dictionary) -> String:
+	return " · ".join(Kit.specs_of(it).slice(0, 3 if not Layout.phone else 2).map(func(x): return "%s %s" % [str(x[0]).to_lower() if str(x[0]) != str(x[0]).to_upper() else str(x[0]), x[1]]))
+
+## The verdict: one big price, one plain sentence, one button. The full figures and every check are a click away.
+func _tray_verdict(col: Control, ch: Dictionary, parts: Array, design: Dictionary, v: Dictionary, bf16: float) -> void:
+	var b: Bridge = app.b; var g: Dictionary = b.g
+	var pn := Kit.panel("", true, col); var box: VBoxContainer = pn[1]; box.add_theme_constant_override("separation", 8)
+	var errs: Array = v.issues.filter(func(i): return i.severity == "error"); var warns: Array = v.issues.filter(func(i): return i.severity == "warn")
+	var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 14); box.add_child(top)
+	top.add_child(Kit.label(Kit.usd(v.stats.costUSD), 30, Kit.TX))
+	var facts := Kit.label("%.1f kW\n%s" % [v.stats.watts / 1000.0, Kit.plural(int(v.stats.accels), "accelerator")], 13, Kit.DIM); facts.size_flags_vertical = Control.SIZE_SHRINK_CENTER; top.add_child(facts)
+	var line := "Empty tray. Pick a part below, or press Auto-fill."; var c := Kit.DIM
+	if not parts.is_empty():
+		if not errs.is_empty(): line = _short(str(errs[0].message)); c = Kit.RD
+		elif not warns.is_empty(): line = "It works, with %s to look at." % Kit.plural(warns.size(), "warning"); c = Kit.AM
+		else: line = "Ready to save."; c = Kit.GR
+	box.add_child(Kit.label(line, 15, c, true))
+	var sr := _pair(); box.add_child(sr)
+	var le := LineEdit.new(); Kit.style_edit(le, true); _tap(le); le.text = tname; le.placeholder_text = "Tray name"; le.set_meta("key", "tname"); le.custom_minimum_size.x = 120; le.size_flags_horizontal = Control.SIZE_EXPAND_FILL; le.text_changed.connect(func(t): tname = t); sr.add_child(le)
+	var save := Kit.btn("Save tray", func(): var d := design.duplicate(); d["id"] = "tray-%d" % (g.trays.size() + 1); d["name"] = tname; tmsg = b.act("saveTray", [d]).message; app.sfx("buy"); refresh(), "go", 14); save.disabled = not errs.is_empty() or parts.is_empty(); sr.add_child(save)
+	var closed: bool = _folds.get("checks", true)
+	var n := errs.size() + warns.size()
+	box.add_child(Kit.link(("Show the numbers%s ▾" % ((" and %s" % Kit.plural(n, "check")) if n > 0 and not parts.is_empty() else "")) if closed else "Hide the numbers ▴", func(): _folds["checks"] = not closed; refresh(), 13))
+	if closed: return
+	box.add_child(Kit.stats([["FP8 / BF16", "%s / %s PF" % [Kit.num(v.stats.tflopsFp8 / 1000.0, 1), Kit.num(bf16 / 1000.0, 1)]], ["HBM", "%s GB" % Kit.num(v.stats.memGB)], ["PCIe lanes", "%d/%d" % [int(v.stats.pcieLanesUsed), int(ch.pcieLanesAvail)]]], 3))
+	if not parts.is_empty(): Kit.issues(box, v.issues)
 
 func _row(parent: Control, ok, text: String) -> void:
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 6); parent.add_child(h)
@@ -299,7 +357,9 @@ func _row(parent: Control, ok, text: String) -> void:
 
 func _sizing(col: Control, design: Dictionary) -> void:
 	var s = app.b.q("traySizing", [design]); if s == null: return
-	var p: Array = Kit.fold_panel("Sizing & cost advisor", "sizing", _folds, refresh, true, col, true) if Layout.phone else Kit.panel("Sizing & cost advisor", true, col); var v: VBoxContainer = p[1]
+	var even := float(s.costHr) / 0.6 < float(s.price)
+	var p: Array = Kit.row_card(col, "sizing", _folds, refresh, "Sizing and cost advisor", "Power, lanes, network, memory, five-year cost", "$%.2f/hr" % (s.costHr / 0.6) if s.gpus > 0 else "", Kit.TX, ("Pays off" if even else "Loses money") if s.gpus > 0 else "", Kit.GR if even else Kit.RD); var v: VBoxContainer = p[1]
+	if bool(_folds.get("sizing", true)): return
 	v.add_child(Kit.label("Power supplies", 13, Kit.CY)); v.add_child(Kit.bar(s.draw, maxf(1.0, s.psuW)))
 	if not Layout.phone: v.add_child(Kit.label("draw %.1f kW · PSU capacity %.1f kW (%d × %.1f kW) · chassis limit %.1f kW" % [s.draw / 1000.0, s.psuW / 1000.0, int(s.psuCount), s.unitW / 1000.0, s.chassisMaxW / 1000.0], 11, Kit.DIM, true))
 	_row(v, s.psuW >= s.draw, "Capacity covers the %d-GPU draw%s" % [int(s.gpus), " — add PSUs" if s.psuW < s.draw else ""])
@@ -424,7 +484,7 @@ func _rack(root: Control, body: VBoxContainer) -> void:
 	var side: VBoxContainer; var info: Array; var tools_last := false
 	if body == null:   # desktop: bench | right column(s)
 		var cols := Kit.cols_row(); root.add_child(cols)
-		var bench := Kit.panel("Rack bench", true, cols); bench[0].size_flags_stretch_ratio = 1.0; bench[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var bench := Kit.panel("", false, cols); bench[0].size_flags_stretch_ratio = 1.0; bench[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_rack_tools(bench[1], racks, false)
 		bench[1].add_child(bd)
 		if rmsg != "": bench[1].add_child(Kit.label(rmsg, 13, Kit.AM, true))
@@ -441,7 +501,7 @@ func _rack(root: Control, body: VBoxContainer) -> void:
 		tools_last = true
 		info = _info_cols(body)
 	else:   # narrow: tools, the rack (own frame, a finger per U), its parts right under it
-		var bench := Kit.panel("Rack bench", true, body)
+		var bench := Kit.panel("", false, body)
 		_rack_tools(bench[1], racks, true)
 		var fr := ScrollContainer.new(); fr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; fr.custom_minimum_size.y = minf(_row_h() * 0.85, 50.0 + units * bd.min_row + 26.0); bench[1].add_child(fr)
 		fr.add_child(bd); _rack_sc = fr
@@ -457,13 +517,22 @@ func _rack(root: Control, body: VBoxContainer) -> void:
 		if Layout.compact: sp[1].add_child(Kit.hsep())
 		(sp[1] if Layout.compact else h).add_child(Kit.btn("remove", func(): ritems.remove_at(sel_dev); sel_dev = -1; refresh(), "danger", 12))
 	var tap_place := Layout.touch or Layout.compact   # touch: a tap on a part places it (at the chosen U, else the best free spot)
-	var ip := Kit.panel("Install into rack", true, side)
-	if Layout.phone: ip[1].add_theme_constant_override("separation", 12)
-	var tb := GridContainer.new(); tb.columns = 2 if (Layout.compact or body != null) else 4; tb.add_theme_constant_override("h_separation", 6 if not Layout.phone else 10); tb.add_theme_constant_override("v_separation", 6 if not Layout.phone else 10)
-	ip[1].add_child(tb)
-	for k in [["switch", "ToR / switches"], ["tray", "Compute trays"], ["power", "Power"], ["storage", "Storage"]]:
-		var kb := Kit.btn(k[1], func(): rtab = k[0]; refresh(), Kit.on_kind() if rtab == k[0] else "", 12 if not Layout.phone else 13); kb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tb.add_child(kb)
-	if not tap_place: ip[1].add_child(Kit.label(("Target: U%d. " % (sel_u + 1) if sel_u >= 0 else "No U selected — Add puts it in the best free spot (switches go to the top). ") + ("A part is armed — click an empty U to place it." if not armed.is_empty() else ""), 11, Kit.DIM, true))
+	if body == null: _rack_verdict(side, rk, units, design, v)
+	var ip := Kit.panel("Build steps", false, side); ip[1].add_theme_constant_override("separation", 6 if not Layout.phone else 10)
+	var steps := [["switch", "Network switches", "Top of the rack"], ["tray", "Compute trays", "The middle"], ["storage", "Storage", "Optional"], ["power", "Power", "Bottom of the rack"]]
+	var holder: VBoxContainer = null
+	for k in steps:
+		var n := 0
+		for x in ritems: if x.type == k[0]: n += int(x.count)
+		ip[1].add_child(Kit.pick_row(("✓  " if n > 0 else "") + str(k[1]), k[2], str(n) if n > 0 else "", rtab == k[0], func(): rtab = k[0]; armed = {}; app.sfx("click"); refresh()))
+		if rtab == k[0]:
+			var mg := MarginContainer.new(); mg.add_theme_constant_override("margin_left", 14 if not Layout.phone else 4); mg.add_theme_constant_override("margin_bottom", 8); ip[1].add_child(mg)
+			holder = VBoxContainer.new(); holder.add_theme_constant_override("separation", 6 if not Layout.phone else 10); mg.add_child(holder)
+	ip[1] = holder   # the open step's parts go under its own row
+	var hint := ""
+	if not armed.is_empty(): hint = "Now click an empty slot on the rack."
+	elif sel_u >= 0: hint = "Adds at slot %d." % (sel_u + 1)
+	if hint != "" and not tap_place: ip[1].add_child(Kit.label(hint, 13, Kit.AM if not armed.is_empty() else Kit.DIM, true))
 	var palette := []
 	if rtab == "tray":
 		for t in g.trays:
@@ -474,27 +543,49 @@ func _rack(root: Control, body: VBoxContainer) -> void:
 			if rtab == "switch" and it.kind == "switch" and it.rackUnits > 0: palette.append({"id": it.id, "name": it.name, "sub": "%s · %sU" % [it.role, int(it.rackUnits)], "kind": "switch", "ok": o.available, "price": o.unitPrice})
 			elif rtab == "storage" and it.kind == "storage": palette.append({"id": it.id, "name": it.name, "sub": "%s PB · %s GB/s · %sU" % [it.capacityPB, it.readGBs, int(it.rackUnits)], "kind": "storage", "ok": o.available, "price": o.unitPrice})
 			elif rtab == "power" and it.kind == "power" and ["pdu", "power-shelf"].has(it.get("powerType", "")): palette.append({"id": it.id, "name": it.name, "sub": "%s · %s kW" % [it.powerType, it.capacityKW], "kind": "power", "ok": o.available, "price": o.unitPrice})
-	if Layout.compact: palette = palette.filter(func(x): return x.ok)
+	palette = palette.filter(func(x): return x.ok)   # only what can be bought now
 	if palette.is_empty(): ip[1].add_child(Kit.label("No saved trays — build one on the Tray bench or load a pre-built rack." if rtab == "tray" else "Nothing here yet.", 12, Kit.DIM, true))
 	if tap_place: ip[1].add_child(Kit.label(("Adds at U%d — tap a part" % (sel_u + 1)) if sel_u >= 0 else "Tap a part to add it in the best free spot, or tap an empty U on the rack first.", 12, Kit.DIM, true))
+	var all_key := "all_" + rtab; var total := palette.size()
+	if total > 7 and bool(_folds.get(all_key, true)):   # a long list shows six; an armed part stays visible
+		var armed_p: Array = palette.slice(6).filter(func(x): return x.id == armed.get("id", ""))
+		palette = palette.slice(0, 6) + armed_p
 	for p in palette:
 		var on: bool = armed.get("id", "") == p.id; var r := HBoxContainer.new(); r.add_theme_constant_override("separation", 6); ip[1].add_child(r)
-		var rb := BK.wrap_btn(Kit.btn("%s\n%s%s" % [str(p.name), p.sub, (" · " + Kit.usd(p.price)) if p.price > 0 else ""], (func(): _place_at(units, {"kind": p.kind, "id": p.id}, sel_u); refresh()) if tap_place else (func(): armed = {} if on else {"kind": p.kind, "id": p.id}; refresh()), Kit.on_kind() if on else "", 12))
-		rb.disabled = not p.ok; rb.set_meta("part", true); r.add_child(rb)
+		var rb := Kit.pick_row(str(p.name), str(p.sub), Kit.usd(p.price) if p.price > 0 else "", on, (func(): _place_at(units, {"kind": p.kind, "id": p.id}, sel_u); refresh()) if tap_place else (func(): armed = {} if on else {"kind": p.kind, "id": p.id}; refresh()), not p.ok)
+		rb.set_meta("part", true); r.add_child(rb)
 		if not tap_place: var ab := Kit.btn("Add", func(): _place_at(units, {"kind": p.kind, "id": p.id}, sel_u); refresh(), "", 12); ab.disabled = not p.ok; r.add_child(ab)
-	if not tap_place: ip[1].add_child(Kit.label("Click a part to arm it and click the U where it should sit, or press Add. Zones are hints: ToR switches at the top, compute in the middle, power/storage at the bottom. Arrow keys move along the rack.", 11, Kit.DIM, true))
+	if total > palette.size(): ip[1].add_child(Kit.link("Show %d more ▾" % (total - palette.size()), func(): _folds[all_key] = false; refresh(), 13))
 	if tools_last: var rp := Kit.panel("Rack", false, side); _rack_tools(rp[1], racks, true)   # beside the rack: parts first, rack type below
-	var vp := Kit.panel("Rack validation", true, info[0])
-	vp[1].add_child(Kit.stats([["Power", "%d / %s kW" % [int(v.stats.kW), rk.maxKW], Kit.RD if v.stats.kW > rk.maxKW else Kit.TX], ["Units", "%d/%d" % [int(v.stats.units), units]], ["Weight", "%s kg" % Kit.num(v.stats.weightKg)], ["Cost", Kit.usd(v.stats.costUSD)], ["Accels", str(int(v.stats.accels))], ["Scale-up", str(int(v.stats.scaleUpDomain))]], 3))
-	if ritems.is_empty(): vp[1].add_child(Kit.issue("info", "Empty rack", "Nothing installed yet. Add compute trays (save one on the Tray bench first), a ToR switch at the top and power at the bottom — or load a pre-built rack."))
-	else: Kit.issues(vp[1], v.issues)
-	var sr := _pair(); vp[1].add_child(sr)
+	if body != null: _rack_verdict(info[0], rk, units, design, v)
+	var sv: Array = Kit.row_card(info[1], "sracks", _folds, refresh, "Saved racks", "Buy and deploy them from Supply and the Warehouse", str(g.racks.size()))
+	if g.racks.is_empty(): sv[1].add_child(Kit.label("None yet.", 13, Kit.DIM, true))
+	for r in g.racks: sv[1].add_child(Kit.label(("%s · %s" % [r.id, r.name]) if not Layout.phone else str(r.name), 13, Kit.TX, true))
+	var hw: Array = Kit.row_card(info[1], "rhow", _folds, refresh, "How this works", "Switches on top, power at the bottom")
+	hw[1].add_child(Kit.label("Press Add to put a part in the best free spot, or click the part and then the slot you want on the rack. Click a device on the rack to move, repeat or remove it. Arrow keys move along the rack.", 13, Kit.DIM, true))
+
+## The rack's verdict, the same shape as the tray's: price, one sentence, save, and the figures behind a click.
+func _rack_verdict(col: Control, rk: Dictionary, units: int, design: Dictionary, v: Dictionary) -> void:
+	var b: Bridge = app.b; var g: Dictionary = b.g
+	var pn := Kit.panel("", true, col); var box: VBoxContainer = pn[1]; box.add_theme_constant_override("separation", 8)
+	var errs: Array = v.issues.filter(func(i): return i.severity == "error"); var warns: Array = v.issues.filter(func(i): return i.severity == "warn")
+	var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 14); box.add_child(top)
+	top.add_child(Kit.label(Kit.usd(v.stats.costUSD), 30, Kit.TX))
+	var facts := Kit.label("%d of %s kW\n%d of %d slots" % [int(v.stats.kW), str(rk.maxKW).trim_suffix(".0"), int(v.stats.units), units], 13, Kit.DIM); facts.size_flags_vertical = Control.SIZE_SHRINK_CENTER; top.add_child(facts)
+	var line := "Empty rack. Add a part below, or load a pre-built rack."; var c := Kit.DIM
+	if not ritems.is_empty():
+		if not errs.is_empty(): line = _short(str(errs[0].message)); c = Kit.RD
+		elif not warns.is_empty(): line = "It works, with %s to look at." % Kit.plural(warns.size(), "warning"); c = Kit.AM
+		else: line = "Ready to save."; c = Kit.GR
+	box.add_child(Kit.label(line, 15, c, true))
+	var sr := _pair(); box.add_child(sr)
 	var le := LineEdit.new(); Kit.style_edit(le, true); _tap(le); le.text = rname; le.placeholder_text = "Rack name"; le.set_meta("key", "rname"); le.custom_minimum_size.x = 120; le.size_flags_horizontal = Control.SIZE_EXPAND_FILL; le.text_changed.connect(func(t): rname = t); sr.add_child(le)
-	var has_err: bool = v.issues.any(func(i): return i.severity == "error")
-	var save := Kit.btn("SAVE RACK", func(): var d := design.duplicate(true); d["id"] = "rack-%d" % (g.racks.size() + 1); d["name"] = rname; rmsg = b.act("saveRack", [d]).message; app.sfx("buy"); refresh(), "go", 14); save.disabled = has_err or ritems.is_empty(); sr.add_child(save)
-	var sv := Kit.panel("Saved racks", false, info[1])
-	if g.racks.is_empty(): sv[1].add_child(Kit.label("None yet. Saved racks can be bought and deployed from Supply and the Warehouse.", 12, Kit.DIM, true))
-	for r in g.racks: sv[1].add_child(Kit.label(("%s · %s" % [r.id, r.name]) if not Layout.phone else str(r.name), 12, Kit.TX, true))
+	var save := Kit.btn("Save rack", func(): var d := design.duplicate(true); d["id"] = "rack-%d" % (g.racks.size() + 1); d["name"] = rname; rmsg = b.act("saveRack", [d]).message; app.sfx("buy"); refresh(), "go", 14); save.disabled = not errs.is_empty() or ritems.is_empty(); sr.add_child(save)
+	var closed: bool = _folds.get("rchecks", true); var n := errs.size() + warns.size()
+	box.add_child(Kit.link(("Show the numbers%s ▾" % ((" and %s" % Kit.plural(n, "check")) if n > 0 and not ritems.is_empty() else "")) if closed else "Hide the numbers ▴", func(): _folds["rchecks"] = not closed; refresh(), 13))
+	if closed: return
+	box.add_child(Kit.stats([["Power", "%d / %s kW" % [int(v.stats.kW), rk.maxKW], Kit.RD if v.stats.kW > rk.maxKW else Kit.TX], ["Units", "%d/%d" % [int(v.stats.units), units]], ["Weight", "%s kg" % Kit.num(v.stats.weightKg)], ["Cost", Kit.usd(v.stats.costUSD)], ["Accels", str(int(v.stats.accels))], ["Scale-up", str(int(v.stats.scaleUpDomain))]], 3))
+	if not ritems.is_empty(): Kit.issues(box, v.issues)
 
 func _rack_tools(parent: Control, racks: Array, stacked: bool) -> void:
 	var b: Bridge = app.b; var g: Dictionary = b.g

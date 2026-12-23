@@ -44,8 +44,10 @@ func _ready() -> void:
 func _uh() -> float: return maxf(min_row, (size.y - HEAD - FOOT) / maxf(1.0, units))
 ## Top edge (px) of the row that holds U index `u` (0 = bottom U) is _uB(u + 1); its bottom edge is _uB(u).
 func _uB(u: float) -> float: return HEAD + (units - u) * _uh()
-func _x0() -> float: return GUT
-func _x1() -> float: return size.x - BAR - 16.0
+## The rack is drawn rack-shaped (never wider than about half its height) and stands in the middle of a wide bench.
+func _rw() -> float: return minf(size.x - GUT - BAR - 16.0, maxf(320.0, units * _uh() * 0.62))
+func _x0() -> float: return GUT + maxf(0.0, (size.x - GUT - BAR - 16.0 - _rw()) * 0.5)
+func _x1() -> float: return _x0() + _rw()
 ## Pixel y of a U row's centre (for scrolling it into view).
 func row_center(u: int) -> float: return _uB(u + 1) + _uh() * 0.5
 
@@ -62,12 +64,28 @@ func _ell(at: Vector2, t: String, max_w: float, s: int, col: Color) -> void:
 
 const ZONES := [["ToR / network", "ToR", Color(0.3, 0.82, 1.0)], ["Compute", "Compute", Color(0.46, 0.73, 0.0)], ["Power / storage", "Power", Color(1.0, 0.69, 0.13)]]
 
+## What the front of a device looks like: GPU trays are fans over a grille, switches a row of ports, storage drive doors, power a row of modules.
+func _face(r: Rect2, kind: String, c: Color) -> void:
+	var ink := Color(c.r, c.g, c.b, 0.42); var dark := Color(0.02, 0.03, 0.05, 0.75)
+	if kind == "tray" and r.size.y >= 46.0:
+		var top := r.position.y + 22.0; var h := r.end.y - 7.0 - top; var n := maxi(3, int((r.size.x - 26.0) / maxf(h * 1.15, 40.0))); var w := (r.size.x - 26.0) / n
+		for i in n:
+			var q := Rect2(r.position.x + 16.0 + i * w, top, w - 5.0, h); draw_rect(q, dark, true)
+			var m := q.get_center(); var rad := minf(q.size.x, q.size.y) * 0.44
+			for k in 3: draw_arc(m, rad * (1.0 - 0.3 * k), 0.0, TAU, 28, ink, 1.2, true)
+			for k in 6: var a := TAU * k / 6.0; draw_line(m + Vector2.from_angle(a) * rad * 0.2, m + Vector2.from_angle(a + 0.5) * rad, ink, 1.4, true)
+			draw_circle(m, rad * 0.16, ink)
+	elif r.size.x > 340.0 and r.size.y >= 9.0 and kind != "tray":   # ports, doors or modules on the right third, clear of the label
+		var step := 9.0 if kind == "switch" else 20.0; var x := r.end.x - 8.0 - step; var y0 := r.position.y + 3.0; var hh := minf(r.size.y - 6.0, 12.0 if kind == "switch" else r.size.y - 6.0)
+		while x > r.position.x + r.size.x * 0.76: draw_rect(Rect2(x, y0, step - 3.0, hh), dark, true); draw_rect(Rect2(x, y0, step - 3.0, hh), ink, false, 1.0); x -= step
+
 func _draw() -> void:
 	var uh := _uh(); var x0 := _x0(); var x1 := _x1(); var rw := x1 - x0
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.05, 0.08), true)
 	# header: name line + one legend for the zone tints
-	_ell(Vector2(8, 18), "%s · %dU · %d kW" % [rack_name, units, int(max_kw)], size.x - 16.0, 13, Color(0.7, 0.82, 0.92))
-	var lx := 8.0; var short := false
+	var hx := x0 - GUT + 8.0
+	_ell(Vector2(hx, 18), "%s · %dU · %d kW" % [rack_name, units, int(max_kw)], size.x - hx - 8.0, 13, Color(0.7, 0.82, 0.92))
+	var lx := hx; var short := false
 	var full_w := 0.0
 	for z in ZONES: full_w += 18.0 + _w(z[0], 12) + 14.0
 	short = full_w > size.x - 16.0
@@ -97,22 +115,23 @@ func _draw() -> void:
 			var r := Rect2(x0 + 2, _uB(u0 + hh) + 1, rw - 4, hh * uh - 2)
 			var c: Color = d.color; draw_rect(r, Color(c.r * 0.3, c.g * 0.3, c.b * 0.3), true); draw_rect(r, Color.WHITE if sel_dev == d.i else c, false, 2.5 if sel_dev == d.i else 1.5)
 			draw_rect(Rect2(r.position + Vector2(3, 3), Vector2(5, maxf(1.0, r.size.y - 6))), c, true)
+			_face(r, d.kind, c)
 			if r.size.y >= 11.0:   # label inside the device, cut with "…"; the sub-line only when the row is roomy
 				var s := _fs(int(clampf(r.size.y * 0.55, 10.0, 13.0)))
 				var txt := "%s · %s" % [d.label, d.sub] if r.size.x > 300.0 else str(d.label)
-				_ell(Vector2(r.position.x + 14, r.position.y + minf(r.size.y, uh) * 0.5 + s * 0.36), txt, r.size.x - 20.0, s, Color(0.94, 0.96, 1.0))
+				_ell(Vector2(r.position.x + 14, r.position.y + minf(r.size.y, uh) * 0.5 + s * 0.36), txt, r.size.x * (0.72 if d.kind != "tray" and r.size.x > 340.0 else 1.0) - 20.0, s, Color(0.94, 0.96, 1.0))
 	if flash_a > 0.01 and flash_u >= 0:
 		var fr := Rect2(x0 + 2, _uB(flash_u + flash_h) + 1, rw - 4, flash_h * uh - 2)
 		draw_rect(fr, Color(0.4, 1.0, 0.7, 0.4 * flash_a), true); draw_rect(fr.grow(3.0 + 6.0 * (1.0 - flash_a)), Color(0.4, 1.0, 0.7, flash_a), false, 2.5)
 	if has_focus() and cursor >= 0:
 		draw_rect(Rect2(x0 - 3, _uB(cursor + 1) - 1, rw + 6, uh + 2), Color(1.0, 0.92, 0.35), false, 2.5)
 	# power bar
-	var bx := size.x - BAR - 6.0; var top := HEAD; var hgt := units * uh
+	var bx := x1 + 10.0; var top := HEAD; var hgt := units * uh
 	draw_rect(Rect2(bx, top, BAR, hgt), Color(0.05, 0.1, 0.16), true)
 	var frac := minf(1.0, kw / maxf(1.0, max_kw)); var col := Color(1.0, 0.36, 0.45) if kw > max_kw else (Color(1.0, 0.69, 0.13) if kw > max_kw * 0.85 else Color(0.24, 0.86, 0.6))
 	draw_rect(Rect2(bx, top + hgt * (1.0 - frac), BAR, hgt * frac), col, true)
 	var ft := "%d / %d kW" % [int(kw), int(max_kw)]
-	_str(Vector2(size.x - 8.0 - _w(ft, 12), top + hgt + 19.0), ft, 12, Color(0.6, 0.72, 0.8))
+	_str(Vector2(bx + BAR - _w(ft, 12), top + hgt + 19.0), ft, 12, Color(0.6, 0.72, 0.8))
 	if has_focus() and cursor < 0: draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(1.0, 0.92, 0.35), false, 2.0)
 
 func _u_at(pos: Vector2) -> int:

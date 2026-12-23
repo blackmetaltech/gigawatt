@@ -130,7 +130,8 @@ static func ls(size: int, col: Color) -> LabelSettings:
 	# light themes: a near-white colour picked for the dark themes would be white-on-white; make it readable
 	if not dark and luma(c) > 0.35 and contrast(c, PANEL_FILL) < 2.2: c = legible(c, PANEL_FILL, 4.5)
 	var s := LabelSettings.new(); s.font_size = size; s.font_color = c
-	if size >= 20:   # headlines and big numbers: bold with a dark outline and hard shadow, like a comic caption
+	if size >= 20 and quiet(): s.font = Fonts.bold   # quiet themes: weight and size carry a headline, no outline and no shadow
+	elif size >= 20:   # High contrast: bold with a dark outline and hard shadow
 		s.font = Fonts.bold; s.outline_size = 5 if dark else 0; s.outline_color = OUTLINE
 		s.shadow_size = 1; s.shadow_color = Color(SHADOW.r, SHADOW.g, SHADOW.b, 0.85 if dark else 0.18); s.shadow_offset = Vector2(3, 3) if dark else Vector2(1, 2)
 	_ls_cache[k] = s; return s
@@ -987,6 +988,22 @@ static func refresh_keep(node: Control) -> void:
 ## Collapsible panel. `folds` is a persistent Dictionary (key -> bool collapsed); toggling calls `on_toggle`.
 ## The header is a disclosure row, not a button: chevron (▸ closed / ▾ open), accent bar on the left, a soft accent tint
 ## when open; its hover / press highlight spans the card's full inner width. Long titles wrap.
+## A pickable row: a title with one dim line under it, one figure on the right. `on` marks the chosen one, `off` greys it out.
+static func pick_row(title: String, sub: String, fig: String, on: bool, cb: Callable, off := false) -> Button:
+	var b := btn("", cb, on_kind() if on else "", 13); b.custom_minimum_size = Vector2(0, maxf(52.0 if sub != "" else 40.0, Layout.tap())); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.disabled = off; b.clip_contents = true
+	b.tooltip_text = title + (("\n" + sub) if sub != "" else "")
+	var m := MarginContainer.new(); m.set_anchors_preset(Control.PRESET_FULL_RECT); m.mouse_filter = Control.MOUSE_FILTER_IGNORE; m.add_theme_constant_override("margin_left", 12); m.add_theme_constant_override("margin_right", 12); b.add_child(m)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; m.add_child(h)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.size_flags_vertical = Control.SIZE_SHRINK_CENTER; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(v)
+	var filled := on and not quiet()   # High contrast fills the chosen row: its text takes the ink that reads on that fill
+	var ink := ink_on(PRI) if filled else TX
+	for t in [[title, 15, DIM if off else ink], [sub, 13, ink if filled else DIM]]:
+		if t[0] == "": continue
+		var l := Label.new(); l.text = t[0]; l.label_settings = ls_bold(t[1], t[2]) if t[1] == 15 else ls(t[1], t[2]); l.clip_text = true; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; v.add_child(l)
+	if fig != "":
+		var f := Label.new(); f.text = fig; f.label_settings = ls(13, DIM) if off else ls_bold(15, ink); f.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(f)
+	return b
+
 ## A list row that opens. Closed it is one calm line: a logo, a name with one dim line under it, and on the right one figure and a status.
 ## Open, `body` (returned second) holds the rest. `folds[key]` true = closed (the default).
 static func row_card(parent: Control, key: String, folds: Dictionary, on_toggle: Callable, title: String, sub: String, fig := "", fig_col := TX, status := "", status_col := DIM, logo := "") -> Array:
