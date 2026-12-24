@@ -36,10 +36,10 @@ static func accent(style: Dictionary) -> Color:
 ## Each mood is meant to read differently at a glance: neutral = clean white office light, cool = blue-steel, warm = sodium amber, night = dark hall lit by the aisles.
 static func mood(style: Dictionary) -> Dictionary:
 	match style.light:
-		"cool": return {"amb": Color(0.35, 0.5, 0.75), "amb_e": 0.28, "key": Color(0.6, 0.78, 1.0), "key_e": 0.35, "cold": Color(0.62, 0.82, 1.0), "hot": Color(0.78, 0.82, 1.0), "lamp_e": 1.3, "exp": 1.0, "fog": Color(0.008, 0.016, 0.035), "bg": Color(0.004, 0.01, 0.025)}
-		"warm": return {"amb": Color(0.62, 0.5, 0.38), "amb_e": 0.26, "key": Color(1.0, 0.8, 0.55), "key_e": 0.35, "cold": Color(1.0, 0.86, 0.66), "hot": Color(1.0, 0.66, 0.4), "lamp_e": 1.3, "exp": 1.05, "fog": Color(0.03, 0.018, 0.008), "bg": Color(0.016, 0.01, 0.005)}
-		"night": return {"amb": Color(0.28, 0.34, 0.52), "amb_e": 0.12, "key": Color(0.5, 0.6, 0.9), "key_e": 0.1, "cold": Color(0.55, 0.78, 1.0), "hot": Color(1.0, 0.55, 0.3), "lamp_e": 1.6, "exp": 1.1, "fog": Color(0.004, 0.007, 0.016), "bg": Color(0.002, 0.003, 0.008)}
-		_: return {"amb": Color(0.42, 0.5, 0.58), "amb_e": 0.28, "key": Color(0.9, 0.93, 1.0), "key_e": 0.35, "cold": Color(0.95, 0.97, 1.0), "hot": Color(1.0, 0.85, 0.7), "lamp_e": 1.1, "exp": 1.0, "fog": Color(0.01, 0.014, 0.02), "bg": Color(0.006, 0.009, 0.014)}
+		"cool": return {"amb_e": 0.50, "key_e": 0.55, "haze": Color(0.20, 0.30, 0.42), "sky_top": Color(0.05, 0.12, 0.26), "sky_mid": Color(0.17, 0.32, 0.50), "sky_low": Color(0.50, 0.62, 0.72), "sky_glow": Color(0.55, 0.62, 0.70), "stars": 0.0, "lamps": 0.35, "amb": Color(0.35, 0.5, 0.75), "key": Color(0.6, 0.78, 1.0), "cold": Color(0.62, 0.82, 1.0), "hot": Color(0.78, 0.82, 1.0), "lamp_e": 1.6, "exp": 1.45, "fog": Color(0.008, 0.016, 0.035), "bg": Color(0.004, 0.01, 0.025)}
+		"warm": return {"amb_e": 0.46, "key_e": 0.60, "haze": Color(0.42, 0.24, 0.16), "sky_top": Color(0.07, 0.08, 0.20), "sky_mid": Color(0.40, 0.23, 0.26), "sky_low": Color(0.95, 0.47, 0.20), "sky_glow": Color(1.0, 0.52, 0.16), "stars": 0.1, "lamps": 0.7, "amb": Color(0.62, 0.5, 0.38), "key": Color(1.0, 0.8, 0.55), "cold": Color(1.0, 0.86, 0.66), "hot": Color(1.0, 0.66, 0.4), "lamp_e": 1.7, "exp": 1.25, "fog": Color(0.03, 0.018, 0.008), "bg": Color(0.016, 0.01, 0.005)}
+		"night": return {"amb_e": 0.30, "key_e": 0.16, "haze": Color(0.022, 0.034, 0.066), "sky_top": Color(0.004, 0.007, 0.020), "sky_mid": Color(0.010, 0.020, 0.048), "sky_low": Color(0.05, 0.065, 0.10), "sky_glow": Color(0.10, 0.08, 0.07), "stars": 1.4, "lamps": 1.0, "amb": Color(0.28, 0.34, 0.52), "key": Color(0.5, 0.6, 0.9), "cold": Color(0.55, 0.78, 1.0), "hot": Color(1.0, 0.55, 0.3), "lamp_e": 1.6, "exp": 1.35, "fog": Color(0.004, 0.007, 0.016), "bg": Color(0.002, 0.003, 0.008)}
+		_: return {"amb_e": 0.50, "key_e": 0.50, "haze": Color(0.13, 0.16, 0.24), "sky_top": Color(0.012, 0.030, 0.085), "sky_mid": Color(0.065, 0.125, 0.25), "sky_low": Color(0.42, 0.28, 0.24), "sky_glow": Color(1.0, 0.42, 0.18), "stars": 0.5, "lamps": 1.0, "amb": Color(0.42, 0.5, 0.58), "key": Color(0.9, 0.93, 1.0), "cold": Color(0.95, 0.97, 1.0), "hot": Color(1.0, 0.85, 0.7), "lamp_e": 1.7, "exp": 1.3, "fog": Color(0.01, 0.014, 0.02), "bg": Color(0.006, 0.009, 0.014)}
 
 ## Point the floor shader at the chosen floor.
 static func apply_floor(sm: ShaderMaterial, style: Dictionary) -> void:
@@ -54,13 +54,13 @@ static func apply_floor(sm: ShaderMaterial, style: Dictionary) -> void:
 ## Wall finish for the hall's perimeter walls (null = open plan, no walls). The walls between the camera and the hall are hidden by HallView.
 static func wall_material(style: Dictionary) -> Material:
 	match style.get("walls", "block"):
-		"brick": return HallMaterials.get_mat("brick", 0.35, Color(0.55, 0.5, 0.5), 1.0, 0.0)
-		"stone": return HallMaterials.get_mat("stone", 0.3, Color(0.48, 0.49, 0.52), 1.0, 0.0)
-		"steel": return HallMaterials.get_mat("steelwall", 0.3, Color(0.42, 0.45, 0.48), 0.8, 0.0)
+		"brick": return HallMaterials.get_mat("brick", 0.35, Color(0.95, 0.86, 0.84), 1.0, 0.0)
+		"stone": return HallMaterials.get_mat("stone", 0.3, Color(0.85, 0.87, 0.90), 1.0, 0.0)
+		"steel": return HallMaterials.get_mat("steelwall", 0.3, Color(0.85, 0.90, 0.95), 0.8, 0.0)
 		"glass":
 			var m := StandardMaterial3D.new(); m.albedo_color = Color(0.5, 0.62, 0.75, 0.12); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 0.12; m.metallic_specular = 0.25; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
 		"open": return null
-		_: return HallMaterials.get_mat("wall", 0.3, Color(0.3, 0.31, 0.33), 1.0, 0.0)   # charcoal painted block, darker than the floor
+		_: return HallMaterials.get_mat("wall", 0.3, Color(1.05, 1.08, 1.12), 1.0, 0.0)   # painted block, near white over a blue-grey dado
 
 ## Rack shell finish from the chosen style. Powder-coat and paint are dielectrics (metallic 0): only brushed steel is a metal.
 ## Albedo tints are chosen so the final linear albedo is about 0.05 (black), 0.14 (graphite), 0.6 (white); the textures add grain and the normal map.

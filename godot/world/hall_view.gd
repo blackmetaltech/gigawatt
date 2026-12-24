@@ -76,7 +76,8 @@ var _spec_cache := {}
 var _slot_box := {}
 var _grain_mat: ShaderMaterial
 var _ca: CameraAttributesPractical
-var _sky_m: ProceduralSkyMaterial
+var _sky_m: ShaderMaterial
+var campus: Campus       # the yard and the land round the hall
 var _bounds := Rect2()   # inside of the walls (racks, plant column, switchgear strip)
 var _rows_rect := Rect2()  # the rows and their overhead
 var _built_key := ""
@@ -93,9 +94,10 @@ static var _smoke_mat: StandardMaterial3D
 func _ready() -> void:
 	_build_environment()
 	dyn = Node3D.new(); add_child(dyn)
+	campus = Campus.new(); add_child(campus)
 	life = HallLife.new(); life.view = self; add_child(life)
-	cam = Camera3D.new(); cam.fov = 50.0; cam.far = 400.0; cam.near = 0.1; add_child(cam); cam.current = true
-	_ca = CameraAttributesPractical.new(); _ca.dof_blur_far_enabled = true; _ca.dof_blur_far_distance = 40.0; _ca.dof_blur_far_transition = 20.0; _ca.dof_blur_amount = 0.04; cam.attributes = _ca
+	cam = Camera3D.new(); cam.fov = 50.0; cam.far = 1800.0; cam.near = 0.1; add_child(cam); cam.current = true
+	_ca = CameraAttributesPractical.new(); _ca.dof_blur_far_enabled = true; _ca.dof_blur_far_distance = 40.0; _ca.dof_blur_far_transition = 20.0; _ca.dof_blur_amount = 0.03; cam.attributes = _ca
 	_hover_mesh = MeshInstance3D.new(); add_child(_hover_mesh); _hover_mesh.visible = false
 	var bm := BoxMesh.new(); bm.size = Vector3(RW + 0.06, 0.02, RD + 0.06); _hover_mesh.mesh = bm; _hover_mesh.material_override = _emit(Color(0.4, 0.85, 1.0, 0.35), 1.6, true)
 	_update_cam()
@@ -145,18 +147,17 @@ func apply_scale() -> void:
 
 func _build_environment() -> void:
 	var env := Environment.new()
-	# a dim, slightly lighter horizon instead of a black void; the same sky is the (dark) reflection source, so metal and glass
-	# reflect a dark hall, not a bright blue sky
+	# evening over the campus; the same sky is the reflection source of the lower tiers, dimmed, so metal reflects a dark room and not a bright sky
 	env.background_mode = Environment.BG_SKY
-	_sky_m = ProceduralSkyMaterial.new(); _sky_m.sun_angle_max = 0.0; _sky_m.sky_curve = 0.25; _sky_m.ground_curve = 0.1
-	var sky := Sky.new(); sky.sky_material = _sky_m; sky.radiance_size = Sky.RADIANCE_SIZE_64; env.sky = sky; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	_sky_m = ShaderMaterial.new(); _sky_m.shader = load("res://assets/shaders/campus_sky.gdshader"); _sky_m.set_shader_parameter("noise", Campus.noise())
+	var sky := Sky.new(); sky.sky_material = _sky_m; sky.radiance_size = Sky.RADIANCE_SIZE_64; sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL; env.sky = sky; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.0; env.tonemap_white = 6.0
 	env.glow_enabled = true; env.glow_intensity = 0.7; env.glow_bloom = 0.0; env.glow_hdr_threshold = 1.3; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT   # only emissives (LEDs, strips, diffusers) exceed the threshold
 	env.set("glow_levels/3", 1.0); env.set("glow_levels/5", 1.0)
 	env.adjustment_enabled = true; env.adjustment_contrast = 1.08; env.adjustment_saturation = 1.0
 	env.adjustment_color_correction = _grade_lut()   # cool blue-teal shadows, neutral-warm highlights: datacenter at night
-	env.fog_enabled = true; env.fog_density = 0.0045; env.fog_sky_affect = 0.0
+	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_depth_begin = 70.0; env.fog_depth_end = 720.0; env.fog_depth_curve = 1.0; env.fog_density = 0.92; env.fog_sky_affect = 0.0
 	_env = env; apply_quality()
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	var key := DirectionalLight3D.new(); _key = key; key.rotation_degrees = Vector3(-62, 28, 0); key.shadow_enabled = Settings.tier().shadows; key.directional_shadow_max_distance = 45.0; key.light_volumetric_fog_energy = 0.0; add_child(key)
@@ -352,6 +353,7 @@ func rebuild(force := false) -> void:
 		else: _build_slot(i, p)
 	_build_plant(hall, sz, cx, cz)
 	_build_walls(hall)
+	campus.build(_bounds, _plant_n.x, _plant_n.y, _mood, _mood.haze)
 	_build_boards()
 	_over = Node3D.new(); dyn.add_child(_over); _build_overhead(sz, cx, _over)
 	_build_ceiling()
@@ -369,16 +371,13 @@ func _build_shell(hall: Dictionary, sz: Vector2, cx: float, cz: float) -> void:
 	var r := _bounds.grow(0.3)
 	var sm := ShaderMaterial.new(); sm.shader = FLOOR_SHADER
 	var ctr := r.get_center()
-	sm.set_shader_parameter("center", ctr); sm.set_shader_parameter("wall_half", _bounds.size * 0.5 + Vector2(0.15, 0.15)); sm.set_shader_parameter("wall_fall", 2.5); _floor_tex(sm)   # outside the building the floor falls to black within 2.5 m
+	sm.set_shader_parameter("center", ctr); _floor_tex(sm)
 	var nx := maxi(1, ceili(r.size.x / 6.0)); var nz := maxi(1, ceili(r.size.y / 6.0)); var cw := r.size.x / nx; var ch := r.size.y / nz
 	var pm := PlaneMesh.new(); pm.size = Vector2(cw, ch)
 	for i in nx:
 		for j in nz: _plane(Vector3(r.position.x + (i + 0.5) * cw, 0, r.position.y + (j + 0.5) * ch), pm, sm)
-	var M := 30.0
-	for rr in [Rect2(r.position.x - M, r.position.y - M, r.size.x + 2.0 * M, M), Rect2(r.position.x - M, r.end.y, r.size.x + 2.0 * M, M), Rect2(r.position.x - M, r.position.y, M, r.size.y), Rect2(r.end.x, r.position.y, M, r.size.y)]:
-		var p2 := PlaneMesh.new(); p2.size = rr.size; _plane(Vector3(rr.get_center().x, 0, rr.get_center().y), p2, sm)
-	var red := _emit(Site.accent(_site), 1.1, false)
-	var m := 0.7; var lw := 0.12                                                                  # painted boundary line
+	var red := _emit(Site.accent(_site), 0.55, false)
+	var m := 0.7; var lw := 0.06                                                                  # painted boundary line
 	var x0 := cx - sz.x * 0.5 - m; var x1 := cx + sz.x * 0.5 + m; var z0 := cz - sz.y * 0.5 - m; var z1 := cz + sz.y * 0.5 + m
 	_bx(I, Vector3(cx, 0.004, z0), Vector3(x1 - x0, 0.008, lw), red)
 	_bx(I, Vector3(cx, 0.004, z1), Vector3(x1 - x0, 0.008, lw), red)
@@ -405,6 +404,8 @@ func _build_aisles(sz: Vector2, cx: float, ratio: float) -> void:
 			# containment: glass roof with a frame and panel seams, glass end doors between two jambs under a header
 			_bx(I, Vector3(cx, 2.12, mid), Vector3(w, 0.02, d), roof)
 			for ez in [z0 + 0.02, z1 - 0.02]: _bx(I, Vector3(cx, 2.13, ez), Vector3(w, 0.05, 0.04), frame)
+			var line := _emit(Color(0.35, 0.72, 1.0), 2.6, false)   # a thin blue line of light along the foot and the head of the cold aisle
+			for q in [[z0 + 0.03, 0.012], [z1 - 0.03, 0.012], [z0 + 0.05, 2.095], [z1 - 0.05, 2.095]]: _bx(I, Vector3(cx, q[1], q[0]), Vector3(w - 0.1, 0.014, 0.018), line, false)
 			var sx := -0.3 + 1.2
 			while sx < w - 0.6: seams.append(Transform3D(Basis().scaled(Vector3(1, 1, d)), Vector3(sx, 2.14, mid))); sx += 1.2
 			for ex in [-0.33, (cols - 1) * PITCH + 0.33]:
@@ -443,8 +444,8 @@ func _rack_label(p: Vector3, r: Dictionary) -> void:
 	else: who = "IDLE"; col = Color(1.0, 0.72, 0.25); idle = true
 	if not thermal and (idle or status == "failed"):
 		var sc := _emit(Color(1.0, 0.62, 0.12) if idle else Color(1.0, 0.12, 0.08), 3.0, false)   # a lit rim round the whole lid: readable from the campus view, the lid itself stays dark for the label
-		for sz_ in [-1, 1]: _bx(I, p + Vector3(0, RH + 0.03, sz_ * (RD * 0.5 - 0.04)), Vector3(RW - 0.04, 0.02, 0.05), sc, false)
-		for sx_ in [-1, 1]: _bx(I, p + Vector3(sx_ * (RW * 0.5 - 0.04), RH + 0.03, 0), Vector3(0.05, 0.02, RD - 0.13), sc, false)
+		for sz_ in [-1, 1]: _bx(I, p + Vector3(0, RH + 0.03, sz_ * (RD * 0.5 - 0.04)), Vector3(RW - 0.04, 0.012, 0.026), sc, false)
+		for sx_ in [-1, 1]: _bx(I, p + Vector3(sx_ * (RW * 0.5 - 0.04), RH + 0.03, 0), Vector3(0.026, 0.012, RD - 0.13), sc, false)
 	if not labels_on: return
 	# the label (and the customer's logo beside it) is only made when it is first shown: most racks are never looked at that closely
 	_labels.append({"node": null, "always": status == "failed", "pos": p, "kind": "text", "text": nm + "\n" + who, "col": col})
@@ -585,9 +586,9 @@ func _build_rack(i: int, p: Vector3, r: Dictionary) -> void:
 		(_clusters[ci.id].slots as Array).append(i)
 		if not thermal:   # HEAT view shows heat only: no cluster colours competing with the ramp
 			var cc: Color = ci.color
-			for sx in [-1, 1]: _bx(xf, Vector3(sx * (RW * 0.5 - 0.03), RH + 0.03, 0), Vector3(0.045, 0.035, RD - 0.04), _emit(cc, 1.3, false), false)   # cluster-coloured edge rails (the top stays dark for the label)
-			_bx(xf, Vector3(0, 0.006, RD * 0.5 + 0.22), Vector3(RW - 0.06, 0.008, 0.16), _emit(cc, 1.4, false), false)    # floor tag, front
-			_bx(xf, Vector3(0, 0.006, -RD * 0.5 - 0.22), Vector3(RW - 0.06, 0.008, 0.16), _emit(cc, 1.4, false), false)   # floor tag, rear
+			for sx in [-1, 1]: _bx(xf, Vector3(sx * (RW * 0.5 - 0.022), RH + 0.026, 0), Vector3(0.026, 0.012, RD - 0.06), _emit(cc, 1.0, false), false)   # cluster-coloured edge rails (the top stays dark for the label)
+			_bx(xf, Vector3(0, 0.006, RD * 0.5 + 0.16), Vector3(RW - 0.10, 0.006, 0.05), _emit(cc, 1.1, false), false)    # floor tag, front
+			_bx(xf, Vector3(0, 0.006, -RD * 0.5 - 0.16), Vector3(RW - 0.10, 0.006, 0.05), _emit(cc, 1.1, false), false)   # floor tag, rear
 	_rack_boxes.append({"slot": i, "aabb": AABB(p + Vector3(-RW * 0.5, 0, -RD * 0.5), Vector3(RW, RH, RD)), "rack": r}); _slot_box[i] = _rack_boxes[_rack_boxes.size() - 1]
 
 ## Soft smoke over a failed rack: camera-facing quads with a radial falloff that fade near geometry and near the camera.
@@ -627,7 +628,7 @@ func _thermal_dots(xf: Transform3D, r: Dictionary, st: String, chunk: int) -> vo
 	elif _hall_ratio >= 0.8: col = Color(1.0, 0.75, 0.2)
 	for k in 4:
 		var on := k < lit
-		_bx(xf, Vector3(-0.2 + k * 0.133, RH + 0.05, RD * 0.5 - 0.075), Vector3(0.085, 0.02, 0.085), _emit(col, 0.9, false) if on else _solid(Color(0.06, 0.07, 0.08), 0.8, 0.0), false, 22.0, chunk)
+		_bx(xf, Vector3(-0.12 + k * 0.08, RH + 0.026, RD * 0.5 - 0.075), Vector3(0.05, 0.010, 0.03), _emit(col, 0.9, false) if on else _solid(Color(0.06, 0.07, 0.08), 0.8, 0.0), false, 22.0, chunk)
 
 ## Cluster + customer that a placed rack belongs to ({} if unclustered). Colour is stable per cluster id.
 func _cluster_of(r: Dictionary) -> Dictionary:
@@ -685,11 +686,12 @@ func _face(i: int, sy: Dictionary, st: String, rear: bool, xf: Transform3D) -> v
 	var state := 0 if st == "online" else (1 if st == "commissioning" else 2)
 	_face_dat.append(Color(float(i * 7 + 3), clampf(0.4 + float(sy.kW) / 80.0, 0.4, 1.0), float(state + (8 if rear else 0)), clampf(float(sy.kW) / 60.0, 0.0, 1.0) if thermal and st == "online" else -1.0))
 
+var _plant_n := Vector2i.ZERO   ## how many cooling and power units stand in the hall (the yard follows them)
 func _build_plant(hall: Dictionary, sz: Vector2, cx: float, cz: float) -> void:
 	var cool_n := 0; var pow_n := 0
 	var pipe_b := _solid(Color(0.1, 0.4, 0.9), 0.3, 0.2); var pipe_r := _solid(Color(0.85, 0.2, 0.15), 0.3, 0.2)
 	var cdu_z0 := 0.3
-	var plant := {}
+	var plant := {}; var kit := {"crah": [], "cdu": [], "switchgear": [], "transformer": []}
 	for id in hall.powerEquip: plant[id] = hall.powerEquip[id]
 	for id in hall.coolingEquip: plant[id] = hall.coolingEquip[id]
 	for id in plant:
@@ -697,24 +699,11 @@ func _build_plant(hall: Dictionary, sz: Vector2, cx: float, cz: float) -> void:
 		for j in mini(int(plant[id]), 8):
 			if it.kind == "cooling":
 				var liquid: bool = it.get("serves", "") == "dlc" or it.get("serves", "") == "immersion"
-				var pos := Vector3(-3.6, 0, cdu_z0 + cool_n * 1.15)
-				var body := _pbr("steel", 0.7, Color(0.75, 0.9, 1.25), 0.8, 1.0) if liquid else _pbr("shell", 0.9, Color(2.3, 2.3, 2.25), 0.9, 0.0)   # CDU: stainless; CRAH: grey paint
-				_bx(I, pos + Vector3(0, 1.05, 0), Vector3(0.9, 2.1, 0.95), body)
-				_bx(I, pos + Vector3(0.455, 1.0, 0), Vector3(0.02, 1.5, 0.7), _solid(Color(0.05, 0.06, 0.07), 0.5, 0.2))                      # louvres / door inset
-				_bx(I, pos + Vector3(0.47, 1.75, 0.25), Vector3(0.01, 0.1, 0.22), _emit(Color(0.3, 0.8, 1.0), 1.4, false))                      # display
-				_bx(I, pos + Vector3(0.47, 1.75, -0.2), Vector3(0.01, 0.04, 0.04), _emit(Color(0.3, 1.0, 0.5), 2.0, false))
-				if liquid:
-					_cyl(dyn, Vector3(pos.x + 0.2, 0.14, pos.z), 0.045, 0.9, pipe_b, "x"); _cyl(dyn, Vector3(pos.x + 0.2, 0.26, pos.z), 0.045, 0.9, pipe_r, "x")
-				cool_n += 1
+				(kit["cdu" if liquid else "crah"] as Array).append(HallKit.at(Vector3(-3.6, 0, cdu_z0 + cool_n * 1.15), PI * 0.5)); cool_n += 1
 			else:
-				var pos2 := Vector3(cx - 3.0 + pow_n * 0.9, 0, -3.6)
-				var tall := 2.3 if it.get("powerType", "") != "transformer" else 1.7
-				_bx(I, pos2 + Vector3(0, tall * 0.5, 0), Vector3(0.85, tall, 0.9), _pbr("shell", 0.9, Color(2.5, 2.5, 2.45), 0.9, 0.0))       # switchgear: grey paint
-				_bx(I, pos2 + Vector3(0, tall * 0.5, 0.455), Vector3(0.72, tall - 0.2, 0.012), _pbr("steel", 0.9, Color(1.9, 1.9, 2.0), 0.8, 0.0))     # door panel
-				_bx(I, pos2 + Vector3(0.3, tall * 0.5, 0.47), Vector3(0.03, 0.18, 0.02), _solid(Color(0.7, 0.7, 0.72), 0.3, 0.9))              # handle
-				_bx(I, pos2 + Vector3(-0.25, tall - 0.4, 0.47), Vector3(0.12, 0.08, 0.01), _emit(Color(1.0, 0.65, 0.1), 1.8, false))            # status
-				_bx(I, pos2 + Vector3(-0.1, tall - 0.4, 0.47), Vector3(0.04, 0.04, 0.01), _emit(Color(0.2, 1.0, 0.4), 2.0, false))
-				pow_n += 1
+				(kit["transformer" if it.get("powerType", "") == "transformer" else "switchgear"] as Array).append(HallKit.at(Vector3(cx - 3.0 + pow_n * 0.9, 0, -3.6))); pow_n += 1
+	for k in kit: HallKit.many(dyn, k, kit[k], Settings.quality >= 1)
+	_plant_n = Vector2i(cool_n, pow_n)
 	if hall.coolingClass == "dlc" and cool_n > 0:
 		var zlen := row_z[row_z.size() - 1] + 1.0
 		_cyl(dyn, Vector3(-0.55, 0.14, zlen * 0.5), 0.05, zlen, pipe_b, "z"); _cyl(dyn, Vector3(-0.7, 0.14, zlen * 0.5), 0.05, zlen, pipe_r, "z")
@@ -886,12 +875,11 @@ func _apply_mood() -> void:
 		var lights := int(Settings.tier().lights)   # tiers without real aisle lamps get more ambient so the hall is not murky
 		_env.ambient_light_color = _mood.amb; _env.ambient_light_energy = float(_mood.amb_e) * (2.2 if lights <= 0 else (1.4 if lights <= 8 else 1.0))
 		_env.tonemap_exposure = float(_mood.get("exp", 1.0))
-		var fog: Color = _mood.get("fog", Color(0.03, 0.03, 0.035)); _env.fog_light_color = fog
+		var fog: Color = _mood.get("fog", Color(0.03, 0.03, 0.035)); _env.fog_light_color = _mood.haze
 		_env.volumetric_fog_albedo = fog.lightened(0.6); _env.volumetric_fog_emission = fog * 0.3
 	if _sky_m != null:
-		var bg: Color = _mood.get("bg", Color(0.018, 0.019, 0.022))
-		_sky_m.sky_top_color = bg * 0.6; _sky_m.sky_horizon_color = bg * 2.4; _sky_m.ground_horizon_color = bg * 2.0; _sky_m.ground_bottom_color = bg * 0.6
-		_sky_m.sky_energy_multiplier = 1.0; _sky_m.ground_energy_multiplier = 1.0
+		for k in ["top", "mid", "low", "glow"]: _sky_m.set_shader_parameter(k, _mood["sky_" + k])
+		_sky_m.set_shader_parameter("stars", _mood.stars); _sky_m.set_shader_parameter("ground", (_mood.haze as Color) * 0.25)
 	if _key != null: _key.light_color = _mood.key; _key.light_energy = _mood.key_e
 
 var _lamp_stride := 1
@@ -926,7 +914,7 @@ func _build_walls(hall: Dictionary) -> void:
 	var r := _wall_rect(hall)
 	var x0 := r.position.x; var x1 := r.end.x; var z0 := r.position.y; var z1 := r.end.y
 	var wall: Material = Site.wall_material(_site); var base := _pbr("rubber", 1.0, Color(0.5, 0.5, 0.55), 1.0, 0.0)
-	var col_m := _pbr("wall", 0.3, Color(0.3, 0.31, 0.33), 1.0, 0.0)
+	var col_m := _pbr("wall", 0.3, Color(0.62, 0.65, 0.68), 1.0, 0.0); var led := _emit(Color(0.86, 0.94, 1.0) if _site.light != "warm" else Color(1.0, 0.86, 0.66), 2.6, false)
 	var hgt := CEIL + 0.3; var th := 0.25
 	var defs := [["x", x0, Vector3(th, hgt, z1 - z0), Vector3(x0, hgt * 0.5, (z0 + z1) * 0.5), -1], ["x", x1, Vector3(th, hgt, z1 - z0), Vector3(x1, hgt * 0.5, (z0 + z1) * 0.5), 1],
 		["z", z0, Vector3(x1 - x0, hgt, th), Vector3((x0 + x1) * 0.5, hgt * 0.5, z0), -1], ["z", z1, Vector3(x1 - x0, hgt, th), Vector3((x0 + x1) * 0.5, hgt * 0.5, z1), 1]]
@@ -940,10 +928,16 @@ func _build_walls(hall: Dictionary) -> void:
 			else: bs.z += 0.03
 			if _site.walls != "glass":
 				_box(n, Vector3(df[3].x, 0.09, df[3].z), bs, base)
-				var band: Vector3 = df[2]; band.y = 0.08
-				if df[0] == "x": band.x += 0.02
-				else: band.z += 0.02
-				_box(n, Vector3(df[3].x, 1.35, df[3].z), band, _solid(Site.accent(_site).lerp(Color(0.2, 0.2, 0.22), 0.55).darkened(0.35), 0.7, 0.0))   # thin, muted accent band at hand height
+				var inn: float = -float(df[4])   # towards the room
+				var ln: float = (df[2] as Vector3).z if df[0] == "x" else (df[2] as Vector3).x
+				var strip := func(y: float, h: float, d: float, m: Material) -> void:
+					var c3: Vector3 = df[3]; var sz3 := Vector3(d, h, ln - 0.3) if df[0] == "x" else Vector3(ln - 0.3, h, d); c3.y = y
+					if df[0] == "x": c3.x += inn * (th * 0.5 + d * 0.5)
+					else: c3.z += inn * (th * 0.5 + d * 0.5)
+					_box(n, c3, sz3, m)
+				if _site.walls == "block" or _site.walls == "steel": strip.call(0.70, 1.04, 0.012, _pbr("steelwall", 0.5, Color(0.36, 0.43, 0.50), 0.8, 0.0))   # a painted dado
+				strip.call(1.25, 0.05, 0.018, _emit(Site.accent(_site), 0.35, false))
+				strip.call(hgt - 0.62, 0.05, 0.05, led); strip.call(hgt - 0.56, 0.05, 0.09, _solid(Color(0.7, 0.72, 0.74), 0.4, 0.6))   # a line of light under the roof edge
 		# columns every ~6 m, just inside the wall line
 		var tfs: Array = []
 		var along_len: float = (z1 - z0) if df[0] == "x" else (x1 - x0)
@@ -956,12 +950,26 @@ func _build_walls(hall: Dictionary) -> void:
 		_multi(n, col_mesh, col_m, tfs)
 		if df[0] == "z" and df[4] < 0 and wall != null and _site.walls != "glass":   # fire exit on the far wall
 			var ex := x0 + 2.4; var wz: float = df[1] + th * 0.5 + 0.02
-			_box(n, Vector3(ex, 1.05, wz), Vector3(1.0, 2.1, 0.04), _solid(Color(0.2, 0.22, 0.25), 0.5, 0.4))
+			HallKit.put(n, "door", Vector3(ex, 0, wz)); HallKit.put(n, "extinguisher", Vector3(ex + 1.55, 0, wz)); HallKit.put(n, "trolley", Vector3(ex - 1.75, 0, wz + 0.75), 0.4)
 			_box(n, Vector3(ex, 2.45, wz + 0.02), Vector3(0.46, 0.17, 0.04), _emit(Color(0.1, 0.9, 0.35), 1.8, false))
 			var el := Label3D.new(); el.font = label_font(); el.text = "EXIT"; el.font_size = 40; el.pixel_size = 0.0028; el.modulate = Color(0.95, 1.0, 0.95); el.shaded = false; el.position = Vector3(ex, 2.45, wz + 0.045); n.add_child(el)
+		if df[0] == "x" and df[4] < 0 and wall != null: _mains(n, x0 + th * 0.5, z0, z1)
 		for ch in n.get_children():   # no sun indoors: nothing on the walls throws a shadow into the hall
 			if ch is GeometryInstance3D: (ch as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_walls.append({"node": n, "axis": df[0], "at": df[1], "side": df[4]})
+
+## The cooling mains along the plant wall, painted by what they carry, with flanges and brackets (and drops to the units below them).
+func _mains(n: Node3D, x: float, z0: float, z1: float) -> void:
+	var defs := [["c_1f6fd0_38_0", 0.14, 3.95], ["c_d23a2a_38_0", 0.14, 3.55], ["c_f0b41e_40_0", 0.09, 3.22], ["c_2f9e58_40_0", 0.09, 2.96]]; var br := _solid(Color(0.35, 0.37, 0.40), 0.5, 0.6); var L := z1 - z0 - 0.5; var zc := (z0 + z1) * 0.5
+	for d in defs:
+		var m := HallKit.paint(d[0]); var px := x + 0.12 + 0.18; _cyl(n, Vector3(px, d[2], zc), d[1], L, m, "z").mesh.radial_segments = 24
+		var z := z0 + 1.6
+		while z < z1 - 0.6: _cyl(n, Vector3(px, d[2], z), float(d[1]) * 1.45, 0.05, m, "z"); z += 3.1
+	var bz := z0 + 0.9
+	while bz < z1: _box(n, Vector3(x + 0.03, 3.46, bz), Vector3(0.05, 1.35, 0.06), br); bz += 3.1
+	for k in _plant_n.x:   # drops
+		var zz := 0.3 + k * 1.15
+		for q in 2: var top: float = defs[q][2]; var xx := x + 0.62 + q * 0.0; var z3 := zz - 0.2 + q * 0.4; var m2 := HallKit.paint(defs[q][0]); _cyl(n, Vector3((x + 0.3 + xx) * 0.5, top, z3), 0.055, xx - x - 0.3, m2, "x"); _cyl(n, Vector3(xx, (top + 0.05) * 0.5, z3), 0.055, top - 0.05, m2, "y")
 
 ## Zoomed out, per-rack labels are a picket fence: show one tag per cluster instead, laid out on screen by _layout_boards.
 func _build_boards() -> void:
@@ -1108,11 +1116,12 @@ func _update_cam(light := false) -> void:
 		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 		var wpp2 := 2.0 * dist * tan(deg_to_rad(cam.fov * 0.5)) / vh; var fr2 := _free_rect(); var vsz2 := get_viewport().get_visible_rect().size
 		cam.h_offset = (vsz2.x * 0.5 - fr2.get_center().x) * wpp2; cam.v_offset = (fr2.get_center().y - vsz2.y * 0.5) * wpp2
+	if campus != null: campus.clear_view(pos, target)
 	if _rim != null:   # rim light comes from behind what the camera looks at, low over the floor
 		_rim.rotation = Vector3(-0.3, yaw + PI, 0)
 	if _ca != null:   # focus on what the camera looks at; nothing in the hall is blurred at the usual zoom
 		_ca.dof_blur_far_enabled = not _ortho and Settings.quality >= 2
-		_ca.dof_blur_far_distance = dist + 6.0; _ca.dof_blur_far_transition = 10.0 + dist * 0.5
+		_ca.dof_blur_far_distance = dist + 16.0; _ca.dof_blur_far_transition = 24.0 + dist * 1.5
 	var top := pitch >= 1.0 or _ortho
 	if _over != null and is_instance_valid(_over): _over.visible = not top
 	var low := pos.y < 3.4
@@ -1121,7 +1130,7 @@ func _update_cam(light := false) -> void:
 		if is_instance_valid(e.node): e.node.visible = not (low and float(e.z) > zlo and float(e.z) < zhi)
 	if _ceil != null and is_instance_valid(_ceil): _ceil.visible = pos.y < CEIL - 0.1
 	for rd in _rods:
-		if is_instance_valid(rd): rd.visible = pos.y < CEIL + 2.5
+		if is_instance_valid(rd): rd.visible = pos.y < CEIL - 0.1   # with the roof they hang from
 	if not light:
 		_update_labels()
 		_update_cables(false)

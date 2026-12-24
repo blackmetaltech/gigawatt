@@ -51,19 +51,23 @@ func _part(parent: Node3D, mesh: String, mat: Material, pos: Vector3) -> MeshIns
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Settings.tier().shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi); return mi
 
+## A modelled piece of a technician (tools/forge/dc_kit.py), its vest and hat repainted for this one.
+func _limb(parent: Node3D, name_: String, tint: Dictionary) -> void:
+	var mi := MeshInstance3D.new(); mi.mesh = HallKit.mesh(name_); parent.add_child(mi)
+	for k in mi.mesh.get_surface_count():
+		for key in tint: if mi.mesh.surface_get_material(k) == HallKit.paint(key): mi.set_surface_override_material(k, tint[key])
+	mi.visibility_range_end = 70.0 * float(Settings.tier().vis_scale); mi.visibility_range_end_margin = 4.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Settings.tier().shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 ## A technician: dark work trousers, hi-vis vest with a reflective band, hard hat. Limbs hang from pivots so they can swing.
 func _make_actor(i: int) -> Dictionary:
 	var root := Node3D.new(); add_child(root)
 	var vest: Color = VESTS[i % VESTS.size()]
-	var cloth := _mat(Color(0.07, 0.08, 0.11), 0.9); var skin := _mat(Color(0.62, 0.45, 0.36), 0.7)
-	var legs := []; var arms := []
+	var legs := []; var arms := []; var tint := {"c_ff7a14_70_0": _mat(vest, 0.7, 0.06), "c_f4f4ee_35_0": _mat(Color(0.95, 0.95, 0.9) if i % 2 == 0 else Color(1.0, 0.78, 0.08), 0.35, 0.05)}
 	for sx in [-1, 1]:
-		var hip := Node3D.new(); hip.position = Vector3(sx * 0.1, 0.88, 0); root.add_child(hip); _part(hip, "leg", cloth, Vector3(0, -0.43, 0)); legs.append(hip)
-		var sh := Node3D.new(); sh.position = Vector3(sx * 0.245, 1.46, 0); root.add_child(sh); _part(sh, "arm", _mat(vest.darkened(0.15), 0.8, 0.08), Vector3(0, -0.28, 0)); arms.append(sh)
-	_part(root, "torso", _mat(vest, 0.8, 0.12), Vector3(0, 1.19, 0))
-	_part(root, "band", _mat(Color(0.9, 0.92, 0.95), 0.4, 0.9), Vector3(0, 1.12, 0))
-	_part(root, "head", skin, Vector3(0, 1.63, 0))
-	_part(root, "hat", _mat(Color(0.95, 0.95, 0.9) if i % 2 == 0 else Color(1.0, 0.8, 0.1), 0.5, 0.2), Vector3(0, 1.74, 0))
+		var hip := Node3D.new(); hip.position = Vector3(sx * 0.092, 0.88, 0); root.add_child(hip); _limb(hip, "tech_leg", tint); legs.append(hip)
+		var sh := Node3D.new(); sh.position = Vector3(sx * 0.225, 1.43, 0); root.add_child(sh); _limb(sh, "tech_arm", tint); arms.append(sh)
+	_limb(root, "tech_torso", tint); _limb(root, "tech_head", tint)
 	var bl := _part(root, "blob", _mat(Color(0, 0, 0, 0.45)), Vector3(0, 0.006, 0)); bl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return {"root": root, "legs": legs, "arms": arms, "path": [], "state": "idle", "t": _rng.randf_range(0.0, 2.0), "slot": -1, "phase": _rng.randf() * TAU}
 
