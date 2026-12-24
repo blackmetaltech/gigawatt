@@ -914,7 +914,7 @@ func _build_walls(hall: Dictionary) -> void:
 	var r := _wall_rect(hall)
 	var x0 := r.position.x; var x1 := r.end.x; var z0 := r.position.y; var z1 := r.end.y
 	var wall: Material = Site.wall_material(_site); var base := _pbr("rubber", 1.0, Color(0.5, 0.5, 0.55), 1.0, 0.0)
-	var col_m := _pbr("wall", 0.3, Color(0.62, 0.65, 0.68), 1.0, 0.0); var led := _emit(Color(0.86, 0.94, 1.0) if _site.light != "warm" else Color(1.0, 0.86, 0.66), 2.6, false)
+	var col_m := _fade(_pbr("wall", 0.3, Color(0.62, 0.65, 0.68), 1.0, 0.0)); var led := _emit(Color(0.86, 0.94, 1.0) if _site.light != "warm" else Color(1.0, 0.86, 0.66), 2.6, false)
 	var hgt := CEIL + 0.3; var th := 0.25
 	var defs := [["x", x0, Vector3(th, hgt, z1 - z0), Vector3(x0, hgt * 0.5, (z0 + z1) * 0.5), -1], ["x", x1, Vector3(th, hgt, z1 - z0), Vector3(x1, hgt * 0.5, (z0 + z1) * 0.5), 1],
 		["z", z0, Vector3(x1 - x0, hgt, th), Vector3((x0 + x1) * 0.5, hgt * 0.5, z0), -1], ["z", z1, Vector3(x1 - x0, hgt, th), Vector3((x0 + x1) * 0.5, hgt * 0.5, z1), 1]]

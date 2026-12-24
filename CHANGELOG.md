@@ -4,6 +4,12 @@ All notable changes to GIGAWATT. Format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Changed (3D)
+- **The hall stands on a campus.** Round it are a yard with chillers whose fans turn, standby generators and transformers, a power line, sister halls, a ring road under lamps, trees and mountains. The number of machines in the yard follows what the hall owns.
+- Cooling units, coolant distribution units, switchgear and transformers are modelled machines. Colour-coded mains run along the plant wall and drop to the units below them.
+- Brighter rooms: pale walls over a painted dado, a line of light under the roof edge, thin blue light lines along the cold aisles. Each of the four light choices has its own sky (evening, morning, sunset, night).
+- Technicians are modelled people. Status and cluster markings on the racks are thinner.
+
 ### Fixed
 - **Auto-fill picks parts that work together.** It used to take the newest part for every socket, even accelerators far above the chassis's power feed. It now fills a tray that passes the checks, with supplies that still carry it when one fails.
 

@@ -7,7 +7,7 @@ const Y := -0.25   ## the yard lies a step below the raised floor
 var _key := ""
 var _fans: Array = []   # [MultiMesh, [Transform3D]]
 var _t := 0.0
-var truck: MeshInstance3D
+var _tall: Array = []   # the lorry and the generators: big things that step aside for the camera
 var ground: ShaderMaterial
 static var _noise: NoiseTexture2D
 
@@ -22,7 +22,7 @@ func build(r: Rect2, cool: int, power: int, mood: Dictionary, hills_col: Color) 
 	var tier := Settings.quality; var key := str([r, cool, power, tier])
 	if ground != null: ground.set_shader_parameter("lamps", float(mood.get("lamps", 1.0)))
 	if key == _key: _hills_tint(hills_col); return
-	_key = key; _fans.clear(); truck = null
+	_key = key; _fans.clear(); _tall.clear()
 	for c in get_children(): c.queue_free()
 	var x0 := r.position.x; var x1 := r.end.x; var z0 := r.position.y; var z1 := r.end.y; var yard := Vector4(x0 - 13.0, z0 - 17.0, x1 + 9.0, z1 + 8.0)
 	# the slab the hall stands on, and the ground
@@ -41,19 +41,19 @@ func build(r: Rect2, cool: int, power: int, mood: Dictionary, hills_col: Color) 
 		ch.append(HallKit.at(p, PI)); for q in 5: for s in [-0.56, 0.56]: fan.append(HallKit.at(p + Vector3(2.44 - q * 1.22, 2.46, s), 0.0))
 	HallKit.many(self, "chiller", ch, tier >= 2); var fm := HallKit.many(self, "fan", fan, false)
 	if fm != null and tier >= 1: _fans = [fm.multimesh, fan]
-	var gs: Array = []; var tr: Array = []; var gx := x0 + 3.6; var n_g := clampi(power + 1, 2, 5)
+	var tr: Array = []; var gx := x0 + 3.6; var n_g := clampi(power + 1, 2, 5)
 	for k in n_g:
 		if gx > x1 + 3.0: break
-		gs.append(HallKit.at(Vector3(gx, Y, z0 - 6.2), 0.0)); gx += 8.4
+		_tall.append(HallKit.put(self, "genset", Vector3(gx, Y, z0 - 6.2), 0.0, tier >= 2)); gx += 8.4
 	for k in 2: tr.append(HallKit.at(Vector3(x0 - 5.5 + 0.0, Y, z0 - 5.0 - k * 5.0), PI * 0.5))
-	HallKit.many(self, "genset", gs, tier >= 2); HallKit.many(self, "oil_transformer", tr, tier >= 2)
+	HallKit.many(self, "oil_transformer", tr, tier >= 2)
 	_pipes(x0, z0, ch)
 	var by := yard.w - 1.4 - 6.0; var cz := ceilf((yard.y + 24.0) / 2.6) * 2.6 + 1.3; var cars := [[], [], []]
 	while cz < by - 1.0:   # the staff's cars, some bays free
 		if _h(cz, 3.0) > 0.38: (cars[posmod(int(cz / 2.6), 3)] as Array).append(HallKit.at(Vector3(yard.z - 3.1, Y, cz), PI if _h(cz, 6.0) > 0.4 else 0.0))
 		cz += 2.6
 	for k in 3: HallKit.many(self, ["car_a", "car_b", "car_c"][k], cars[k], tier >= 2)
-	truck = HallKit.put(self, "truck", Vector3(x0 + 0.5, Y, z1 + 4.4), PI, tier >= 2)
+	_tall.append(HallKit.put(self, "truck", Vector3(x0 + 0.5, Y, z1 + 4.4), PI, tier >= 2))
 	if tier <= 0: _hills(c2, hills_col); return
 	# the line comes in from behind; its wires hang in curves
 	var py: Array = []; var pz := z0 - 46.0
@@ -144,11 +144,13 @@ func _hills(c: Vector2, col: Color) -> void:
 		var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = m; mi.position = Vector3(c.x, Y, c.y); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 	_hills_tint(col)
 
-## The lorry is out of the picture while it stands between the camera and what it looks at.
+## The lorry and the generators are out of the picture while they stand between the camera and what it looks at.
 func clear_view(cam: Vector3, target: Vector3) -> void:
-	if truck == null or not is_instance_valid(truck): return
-	var a := Vector2(cam.x, cam.z); var t := Vector2(truck.position.x, truck.position.z); var q := Geometry2D.get_closest_point_to_segment(t, a, Vector2(target.x, target.z))
-	truck.visible = q.distance_to(t) > 8.0 and a.distance_to(t) > 13.0
+	var a := Vector2(cam.x, cam.z)
+	for n: MeshInstance3D in _tall:
+		if not is_instance_valid(n): continue
+		var t := Vector2(n.position.x, n.position.z); var q := Geometry2D.get_closest_point_to_segment(t, a, Vector2(target.x, target.z))
+		n.visible = q.distance_to(t) > 8.0 and a.distance_to(t) > 13.0
 
 func _process(dt: float) -> void:
 	if _fans.is_empty() or Settings.reduced_motion: return
