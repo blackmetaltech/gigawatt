@@ -18,6 +18,23 @@ export const designQueries: Record<string, (...a: any[]) => any> = {
   partFitsSlot: (slot, itemId) => partFitsSlot(slot, getItem(itemId)!),
   slotOptions: (chassisId: string, kind: string) => { const ch = getItem(chassisId) as Chassis | undefined; if (!ch) return []; const slot = ch.slots.find(s => s.kind === kind);
     return ALL_ITEMS.filter(i => partFitsSlot({ kind: kind as any, count: 0, accepts: slot?.accepts }, i)).map(i => offerAt(i, G().month)).sort((a, b) => Number(b.available) - Number(a.available) || b.item.availableFrom - a.item.availableFrom); },
+  /** Auto-fill: every slot at its required count with the newest parts on sale that make a tray that validates (power feed, air budget,
+   *  PCIe lanes, cooling), then the cheapest supplies that carry it with one failed. {parts, ok}: ok false = no such tray this year (best effort). */
+  autoFillTray: (chassisId: string) => { const ch = getItem(chassisId) as Chassis | undefined; if (!ch) return { parts: [], ok: false };
+    const buy = (kind: string): any[] => (designQueries.slotOptions!(chassisId, kind) as any[]).filter(o => o.available).map(o => o.item);
+    const slots = ch.slots.filter(s => (s.required ?? s.count) > 0).map(s => ({ kind: s.kind, count: s.required ?? s.count, opts: buy(s.kind) })).filter(s => s.opts.length);
+    const at = (k: string) => { const s = slots.find(x => x.kind === k); return s ? s.opts : [null]; };
+    const make = (pick: Record<string, any>): TrayDesign => ({ id: 'auto', name: 'auto', chassisId, parts: slots.map(s => ({ slot: s.kind, itemId: (pick[s.kind] ?? s.opts[0]).id, count: s.count })) });
+    const errors = (d: TrayDesign) => validateTray(d, getItem).issues.filter(i => i.severity === 'error');
+    let best: Record<string, any> = {}, bestErr = Infinity;
+    search: for (const accelerator of at('accelerator')) for (const cpu of at('cpu')) for (const nic of at('nic')) {
+      const pick = { accelerator, cpu, nic }; const n = errors(make(pick)).length;
+      if (n < bestErr) { best = pick; bestErr = n; }
+      if (n === 0) break search;
+    }
+    const psu = [...at('psu')].filter(Boolean).sort((a, b) => a.priceUSD - b.priceUSD || b.capacityKW - a.capacityKW);
+    best.psu = psu.find(p => designQueries.traySizing!(make({ ...best, psu: p })).redundantOK) ?? [...psu].sort((a, b) => b.capacityKW - a.capacityKW)[0];
+    const d = make(best); return { parts: d.parts, ok: errors(d).length === 0 }; },
   traySizing: (design: TrayDesign) => { const g = G(); const month = g.month; const utility = g.utilityUSDPerKWh; const ch = getItem(design.chassisId) as Chassis | undefined; if (!ch) return null;
     const v = validateTray(design, getItem); const year = 2020 + month / 12; const parts = design.parts.map(p => ({ ...p, it: getItem(p.itemId)! })).filter(p => p.it);
     const n = (k: string) => parts.filter(p => p.it.kind === k).reduce((a, p) => a + p.count, 0); const gpus = v.stats.accels || 0; const draw = v.stats.watts + ch.overheadW;

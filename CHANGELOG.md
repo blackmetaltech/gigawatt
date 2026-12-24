@@ -4,6 +4,9 @@ All notable changes to GIGAWATT. Format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Fixed
+- **Auto-fill picks parts that work together.** It used to take the newest part for every socket, even accelerators far above the chassis's power feed. It now fills a tray that passes the checks, with supplies that still carry it when one fails.
+
 ## [0.10.0] - 2026-12-19 (alpha 7)
 
 Adds the BLACKMETAL kit and an Android port. The Android build is a preview-quality port: debug-signed, sideload only, arm64-v8a only, tested by the owner on one phone.

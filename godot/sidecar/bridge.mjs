@@ -13280,6 +13280,34 @@ const designQueries = {
     const slot = ch.slots.find((s2) => s2.kind === kind);
     return ALL_ITEMS.filter((i) => partFitsSlot({ kind, accepts: slot?.accepts }, i)).map((i) => offerAt(i, G$1().month)).sort((a, b) => Number(b.available) - Number(a.available) || b.item.availableFrom - a.item.availableFrom);
   },
+  /** Auto-fill: every slot at its required count with the newest parts on sale that make a tray that validates (power feed, air budget,
+   *  PCIe lanes, cooling), then the cheapest supplies that carry it with one failed. {parts, ok}: ok false = no such tray this year (best effort). */
+  autoFillTray: (chassisId) => {
+    const ch = getItem(chassisId);
+    if (!ch) return { parts: [], ok: false };
+    const buy = (kind) => designQueries.slotOptions(chassisId, kind).filter((o2) => o2.available).map((o2) => o2.item);
+    const slots = ch.slots.filter((s2) => (s2.required ?? s2.count) > 0).map((s2) => ({ kind: s2.kind, count: s2.required ?? s2.count, opts: buy(s2.kind) })).filter((s2) => s2.opts.length);
+    const at = (k2) => {
+      const s2 = slots.find((x) => x.kind === k2);
+      return s2 ? s2.opts : [null];
+    };
+    const make = (pick2) => ({ id: "auto", name: "auto", chassisId, parts: slots.map((s2) => ({ slot: s2.kind, itemId: (pick2[s2.kind] ?? s2.opts[0]).id, count: s2.count })) });
+    const errors = (d2) => validateTray(d2, getItem).issues.filter((i) => i.severity === "error");
+    let best = {}, bestErr = Infinity;
+    search: for (const accelerator of at("accelerator")) for (const cpu2 of at("cpu")) for (const nic2 of at("nic")) {
+      const pick2 = { accelerator, cpu: cpu2, nic: nic2 };
+      const n = errors(make(pick2)).length;
+      if (n < bestErr) {
+        best = pick2;
+        bestErr = n;
+      }
+      if (n === 0) break search;
+    }
+    const psu = [...at("psu")].filter(Boolean).sort((a, b) => a.priceUSD - b.priceUSD || b.capacityKW - a.capacityKW);
+    best.psu = psu.find((p) => designQueries.traySizing(make({ ...best, psu: p })).redundantOK) ?? [...psu].sort((a, b) => b.capacityKW - a.capacityKW)[0];
+    const d = make(best);
+    return { parts: d.parts, ok: errors(d).length === 0 };
+  },
   traySizing: (design) => {
     const g = G$1();
     const month = g.month;

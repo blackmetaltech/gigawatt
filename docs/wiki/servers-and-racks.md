@@ -6,7 +6,7 @@ There are two ways to get hardware: buy a **pre-engineered system** (the Procure
 
 ## The tray bench
 
-A **tray** is a chassis plus parts. Pick a chassis (its cooling class and rack units matter), then click sockets on the board and install parts: accelerators, CPUs, DIMMs, NICs, DPUs, NVMe drives, PSUs. Required slots are marked; **Auto-fill** populates everything with the first compatible part, and **load pre-built system** starts you from a known-good design.
+A **tray** is a chassis plus parts. Pick a chassis (its cooling class and rack units matter), then click sockets on the board and install parts: accelerators, CPUs, DIMMs, NICs, DPUs, NVMe drives, PSUs. Required slots are marked; **Auto-fill** populates them with the newest parts that the chassis can power and cool, plus supplies that carry the tray with one failed, and **load pre-built system** starts you from a known-good design.
 
 **Live validation** refuses to save a broken tray. It tracks power draw, cost, accelerator count, FP8/BF16 PFLOPS, HBM and PCIe lanes. The **Sizing & cost advisor** is the teaching tool — it checks, as you build:
 

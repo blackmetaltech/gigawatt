@@ -146,16 +146,16 @@ func _install(ch: Dictionary, id: String) -> void:
 		if arr[i] == null and i != idx: nxt = i; break
 	sel_idx = nxt if nxt >= 0 else idx
 
+## The engine picks parts that work together (inside the power feed, the air budget and the lanes); the board gets them socket by socket.
 func _autofill(ch: Dictionary) -> void:
-	var nxt := {}
+	var r: Dictionary = app.b.q("autoFillTray", [ch.id]); var nxt := {}
 	for s in ch.slots:
-		var opts: Array = app.b.q("slotOptions", [ch.id, s.kind]); var pick = null
-		for o in opts:
-			if o.available: pick = o.item.id; break
-		var need: int = int(s.get("required", s.count)); var arr := []
-		for i in int(s.count): arr.append(pick if (pick != null and i < need) else null)
+		var arr := []; for i in int(s.count): arr.append(null)
 		nxt[s.kind] = arr
+	for p in r.parts:
+		for i in int(p.count): nxt[p.slot][i] = p.itemId
 	sock = nxt
+	tmsg = "" if r.ok else "No parts on sale this year fit this chassis safely. These are the closest."
 
 func _load_template(tid: String) -> void:
 	var t: Dictionary = app.b.template(tid); if t.is_empty(): return
