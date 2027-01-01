@@ -2,11 +2,11 @@
 
 **[gigawatt.ing](https://gigawatt.ing/)** · **[Player wiki](https://gigawatt.ing/wiki/)** · **[Community](https://github.com/blackmetaltech/gigawatt/discussions)**
 
-**Build an AI datacenter from 2020 to 2028.** Buy real GPUs, NICs and switches, design your own server trays and racks, power and cool a hall, wire a fat-tree fabric into a supercomputer, and lease it to customers who want to **train** and **serve** frontier models — all while the price of electricity, the hardware roadmap and the odd backhoe conspire against you.
+**Build and run an AI datacenter from 2020 to 2028.** Buy real GPUs, NICs, and switches as they launch, spec your own server trays and racks, size the power and cooling for your halls, wire fat-tree fabrics into supercomputers, and lease capacity to AI labs for training and inference — while fighting volatile power prices, shifting hardware roadmaps, and the occasional backhoe.
 
-The front-end is a **Godot 4** game (Vulkan, forward+, a 1 unit = 1 m scale-model datacenter). Every rule — physics of power and cooling, fabric bisection, MFU, inference capacity, contracts, markets, incidents — runs in a deterministic TypeScript engine that Godot drives through a headless Node sidecar.
+The front-end is built in **Godot 4** (Vulkan Forward+, 1:1 meter scale-model halls). All simulation logic — power and cooling physics, fabric bisection bandwidth, MFU, inference throughput, contracts, markets, and incidents — runs in a deterministic TypeScript engine driven through a headless Node sidecar.
 
-> **0.10.0.** Playable from 2020 to the end on Linux, Windows, macOS and Android, with mouse, controller or touch. Tell us what broke or confused you in [issues](https://github.com/blackmetaltech/gigawatt/issues) or [discussions](https://github.com/blackmetaltech/gigawatt/discussions). Known gaps are listed in the [changelog](CHANGELOG.md).
+> **v0.10.0.** Playable from 2020 through 2028 on Linux, Windows, macOS, and Android, with mouse, controller, or touch. Report bugs in [issues](https://github.com/blackmetaltech/gigawatt/issues) or chat in [discussions](https://github.com/blackmetaltech/gigawatt/discussions). Known gaps are tracked in the [changelog](CHANGELOG.md).
 
 ![The hall](docs/screenshots/hall.png)
 
@@ -25,7 +25,7 @@ The front-end is a **Godot 4** game (Vulkan, forward+, a 1 unit = 1 m scale-mode
 | **Roadmap** | Hardware keynotes (GTC, Computex, SC, OCP, AMD Advancing AI) fire on their real dates: a card explains the technology and what it changes in your hall. Announced parts can be **pre-ordered** at a launch premium and arrive after they ship; cancelling refunds 90%. |
 | **Codex** | "Datacenter 101": every concept with a live *do I need this right now?* verdict, plus the accelerator timeline. |
 
-The campaign runs Dec 2020 → Dec 2028. An **investor board** (Margaux Vance, Dev Okonkwo, Ilse Brandt) reviews your revenue every January from the second year on; three missed reviews in a row and you are fired (Learner mode only warns). Three months of negative cash is bankruptcy (Learner mode can't go bankrupt). Each January a **chapter card** sets the scene for the year, and now and then a **decision** with two honest answers lands on your desk. The story ends one of six ways (IPO, acquired by a hyperscaler, a steady independent, a fire sale, bankrupt, or fired), with an end screen that shows your revenue and cash over eight years, your best deal, your worst incident and how you compare with the rivals.
+The campaign runs from Dec 2020 to Dec 2028. An **investor board** (Margaux Vance, Dev Okonkwo, Ilse Brandt) reviews your revenue every January starting in year two; miss three in a row and you're fired (Learner mode only warns). Three consecutive months of negative cash ends in bankruptcy (disabled in Learner mode). Each January opens with a chapter card, and periodic dilemmas force real trade-offs. There are six endings (IPO, hyperscaler acquisition, independent operator, fire sale, bankruptcy, or fired), followed by an 8-year summary comparing your performance against rival clouds.
 
 Saves are versioned and stored in your user data folder: three slots plus a monthly autosave, and quitting saves automatically. Continue on the title screen resumes exactly where you left off, including the tutorial.
 

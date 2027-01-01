@@ -41,7 +41,7 @@
     <div class="links" id="navlinks">
       <a href="#turn">How it plays</a>
       <a href="#gallery">Screenshots</a>
-      <a href="#heat">Try the maths</a>
+      <a href="#heat">Cooling calc</a>
       <a href="wiki/">Wiki</a>
     </div>
     <a href="#download" class="btn mini go">Download</a>
@@ -55,53 +55,53 @@
     <div class="hero-copy">
       <p class="eyebrow"><span>Free</span><span>No account</span></p>
       <h1>GIGAWATT</h1>
-      <p class="tagline">You run a GPU datacenter.</p>
-      <p class="lede">It is 2020 and you have an empty hall and some money. Buy the GPUs that existed that year, keep them powered and cooled, and rent them to AI labs<span class="x">. New chips ship on their real dates and the old ones lose value. The game runs until 2028</span>.</p>
+      <p class="tagline">Build and run an AI datacenter from 2020 to 2028.</p>
+      <p class="lede">You start in late 2020 with an empty hall and a pile of investor cash. Buy real GPUs as they launch, wire up power and cooling that can actually handle them, and lease clusters to AI labs<span class="x"> before your hardware ages out or your board pulls the plug</span>.</p>
       <div class="cta">
         <a id="dl-main" class="btn go big" href="https://github.com/blackmetaltech/gigawatt/releases/latest">Play free</a>
         <a class="btn big" href="#turn">How it plays</a>
       </div>
-      <p class="fine" id="dl-note">Linux · Windows · macOS · Android · plays on Steam Deck with a controller</p>
+      <p class="fine" id="dl-note">Linux · Windows · macOS · Android · full controller support on Steam Deck</p>
     </div>
-    <button class="heroshot zoom" id="heroshot" data-zoom="assets/hero.webp" type="button"><img src="assets/hero.webp" width="1600" height="900" fetchpriority="high" alt="A datacenter hall in the game seen from above: rows of racks under cable trays, cooling units along the wall, generators and a car park outside"><span class="cap">A hall with a full set of racks, seen from above · click to enlarge</span></button>
+    <button class="heroshot zoom" id="heroshot" data-zoom="assets/hero.webp" type="button"><img src="assets/hero.webp" width="1600" height="900" fetchpriority="high" alt="A datacenter hall in the game seen from above: rows of racks under cable trays, cooling units along the wall, generators and a car park outside"><span class="cap">A packed hall from above · click to zoom</span></button>
   </div>
   <div class="wrap"><dl class="facts" aria-label="At a glance">
     <div><dt>690+</dt><dd>real parts from 100+ vendors</dd></div>
     <div><dt>97</dt><dd>months, Dec 2020 to Dec 2028</dd></div>
-    <div><dt>4</dt><dd>ways to cool a rack</dd></div>
-    <div><dt>6</dt><dd>endings</dd></div>
+    <div><dt>4</dt><dd>cooling tiers, air to immersion</dd></div>
+    <div><dt>6</dt><dd>possible endings</dd></div>
   </dl></div>
 </section>
 
 <section class="s" id="turn">
   <div class="wrap">
     <p class="kicker">How it plays</p>
-    <h2>What you do each month</h2>
-    <p class="sub">One month is one turn. Take as long as you like, or let the clock run.</p>
+    <h2>Month by month</h2>
+    <p class="sub">Each turn is one month. Pause and plan every rack, or let time run while contracts pay out.</p>
     <div class="steps">
     <article class="step">
-      <div class="step-t"><span class="n">01</span><h3>Design</h3><p>Start from a ready-made server or build your own from CPUs, memory, GPUs, network cards and power supplies, then stack servers and switches in a rack.</p><p class="more">Power, weight and cooling are checked as you go, and the game lists what will not work before you pay for it.</p></div>
+      <div class="step-t"><span class="n">01</span><h3>Design</h3><p>Grab a ready-made server template or spec your own from scratch — CPUs, RAM, GPUs, NICs, and PSUs — then stack servers and switches into a 42U rack.</p><p class="more">Power draw, weight, and thermal limits validate live so you catch mistakes before spending money.</p></div>
       <button class="zoom" data-zoom="assets/design.webp" type="button"><img src="assets/design.webp" width="1600" height="900" loading="lazy" alt="The Design Lab: a server tray with its sockets, and the parts that fit them"><span class="cap">Design Lab</span></button>
     </article>
     <article class="step">
-      <div class="step-t"><span class="n">02</span><h3>Order</h3><p>Parts take months to arrive and vendors ration the popular ones. Buy loose parts, or pay more for a rack that turns up assembled.</p><p class="more">About 700 real parts: A100 systems from 2020 through to Vera Rubin, AMD Instinct, Gaudi, Cerebras, Tenstorrent, and RTX cards if you want to build cheap. Prices move with demand.</p></div>
+      <div class="step-t"><span class="n">02</span><h3>Order</h3><p>Hardware takes months to ship and hot parts get rationed. Order individual components yourself or pay an integrator to deliver pre-built racks.</p><p class="more">Nearly 700 real parts across the 2020–2028 roadmap: A100s through Vera Rubin, AMD Instinct, Gaudi, Cerebras, Tenstorrent, and even consumer RTX cards if you're scraping by. Market prices swing with demand.</p></div>
       <button class="zoom" data-zoom="assets/procure.webp" type="button"><img src="assets/procure.webp" width="1600" height="900" loading="lazy" alt="The Procure drawer: platform cards and a build planner"><span class="cap">Procure</span></button>
     </article>
     <article class="step">
-      <div class="step-t"><span class="n">03</span><h3>Build</h3><p>The hall needs enough power and cooling for what you put in it. Air cooling runs out at about 22 kW a rack; after that it is rear-door, liquid or immersion.</p><p class="more">Go over the limit and racks shut down. Transformers, UPS, generators and chillers are all yours to buy and size.</p></div>
+      <div class="step-t"><span class="n">03</span><h3>Build</h3><p>Your hall needs enough power and cooling for every rack on the floor. Air cooling taps out around 22 kW per rack; after that you're upgrading to rear-door, direct liquid, or immersion.</p><p class="more">Push past your limits and racks trip offline. Transformers, UPS batteries, backup generators, and chillers are all yours to buy and size.</p></div>
       <button class="zoom" data-zoom="assets/build-ledger.webp" type="button"><img src="assets/build-ledger.webp" width="1600" height="900" loading="lazy" alt="The Build drawer: power and cooling gauges and the list of machines"><span class="cap">Power and cooling</span></button>
     </article>
     <article class="step">
-      <div class="step-t"><span class="n">04</span><h3>Lease</h3><p>Training customers rent a whole cluster by the GPU-hour. Inference customers pay per million tokens. Both leave if you miss the uptime you promised.</p><p class="more">Each offer says whether your hardware can serve it and what you would still have to buy. <em>Easy Path</em> does the whole job for you as parts arrive, and idle capacity can go on the spot market.</p></div>
+      <div class="step-t"><span class="n">04</span><h3>Lease</h3><p>Training customers rent dedicated clusters by the GPU-hour. Inference customers pay per million tokens. Miss your SLA uptime and they walk.</p><p class="more">Every offer tells you if your current hardware fits and what's missing. <em>Easy Path</em> automates ordering, deployment, and assignment, and idle GPUs can earn cash on the spot market.</p></div>
       <button class="zoom" data-zoom="assets/customers.webp" type="button"><img src="assets/customers.webp" width="1600" height="900" loading="lazy" alt="The Customers drawer: market offers with a build suggestion"><span class="cap">Customers</span></button>
     </article>
     <article class="step">
-      <div class="step-t"><span class="n">05</span><h3>Cluster</h3><p>Group racks into one machine and pick its network, or let the game design one.</p><p class="more">You then see what it can do: tokens per second, training utilisation, time to first token. Dense and mixture-of-experts models load the network differently, and the numbers show it.</p></div>
+      <div class="step-t"><span class="n">05</span><h3>Cluster</h3><p>Tie racks together into a single supercomputer and wire the fat-tree fabric yourself — or let the auto-designer handle the switches.</p><p class="more">You get live performance readouts for real model sizes: tokens/sec, training MFU, and time to first token. Dense models and MoE models stress the interconnect differently, and the numbers show it.</p></div>
       <button class="zoom" data-zoom="assets/supercomputer.webp" type="button"><img src="assets/supercomputer.webp" width="1600" height="900" loading="lazy" alt="The Supercomputer screen: a network design and a table of which models fit"><span class="cap">Supercomputer</span></button>
     </article>
     <article class="step">
-      <div class="step-t"><span class="n">06</span><h3>Survive</h3><p>Parts fail, and hardware loses value every year, faster when a new GPU generation ships. Investors review you every January.</p><p class="more">Three months in a row with no cash ends the game. There are six endings, each with a scored report.</p></div>
-      <button class="zoom" data-zoom="assets/hall.webp" type="button"><img src="assets/hall.webp" width="1600" height="900" loading="lazy" alt="The hall with labelled racks, and a panel listing what needs your attention this month"><span class="cap">The hall, with what needs you this month</span></button>
+      <div class="step-t"><span class="n">06</span><h3>Survive</h3><p>Hardware breaks, electricity spikes, and your GPUs depreciate fast whenever a new generation drops. Your investor board checks revenue every January.</p><p class="more">Three straight months in the red means bankruptcy. Make it to the end for one of six endings and an 8-year postmortem.</p></div>
+      <button class="zoom" data-zoom="assets/hall.webp" type="button"><img src="assets/hall.webp" width="1600" height="900" loading="lazy" alt="The hall with labelled racks, and a panel listing what needs your attention this month"><span class="cap">The hall and monthly overview</span></button>
     </article>
     </div>
   </div>
@@ -110,9 +110,9 @@
 <section class="s alt" id="gallery">
   <div class="wrap railhead">
     <div>
-      <p class="kicker">In the game</p>
-      <h2>Screenshots and clips</h2>
-      <p class="sub">Scroll sideways, or use the arrows. Click any of them to enlarge it.</p>
+      <p class="kicker">Gallery</p>
+      <h2>Screenshots &amp; clips</h2>
+      <p class="sub">Scroll sideways or use the arrows. Click anything to view full size.</p>
     </div>
     <div class="railctl" aria-label="Scroll the gallery">
       <button class="btn" type="button" id="rail-prev" aria-label="Previous screenshots">&larr;</button>
@@ -135,9 +135,9 @@
 
 <section class="s" id="heat">
   <div class="wrap">
-    <p class="kicker">Try the maths</p>
+    <p class="kicker">Interactive calculator</p>
     <h2>Can your hall cool that rack?</h2>
-    <p class="sub">The game asks this every month. Try it here. <span class="x">These figures are rounded; in the game they come from the exact parts in your rack.</span></p>
+    <p class="sub">Try the power and cooling math right here. <span class="x">These numbers are rounded; in-game they're computed from the exact parts in your rack.</span></p>
     <div class="labgrid">
       <div class="controls">
         <label for="gen">Generation</label>
@@ -174,9 +174,9 @@
 
 <section class="s alt" id="looks">
   <div class="wrap">
-    <p class="kicker">Cosmetics</p>
-    <h2>Change how the hall looks</h2>
-    <p class="sub">Floor, rack finish, walls, lighting and seven interface themes. <span class="x">You pick them before you start, with a live preview. None of it affects play.</span></p>
+    <p class="kicker">Customization</p>
+    <h2>Style your datacenter</h2>
+    <p class="sub">Pick your floor material, rack finish, walls, lighting, and seven UI themes with a live preview. <span class="x">Purely cosmetic.</span></p>
     <div class="looks">
       <figure><img loading="lazy" src="assets/site-marble.webp" width="1600" height="900" alt="Black marble floor, brushed steel racks, cool light"><figcaption>Black marble and brushed steel</figcaption></figure>
       <figure><img loading="lazy" src="assets/site-white.webp" width="1600" height="900" alt="White tile floor with white racks"><figcaption>White tile and white racks</figcaption></figure>
@@ -188,9 +188,9 @@
 <section class="s" id="pad">
   <div class="wrap padgrid">
     <div>
-      <p class="kicker">Controller and phone</p>
-      <h2>Works without a mouse</h2>
-      <p class="sub">The whole game works with a controller, including on a Steam Deck. The Android build plays in landscape. <span class="x">Graphics presets go from Potato to Ultra. A Steam release is planned.</span></p>
+      <p class="kicker">Controller &amp; mobile</p>
+      <h2>Play with a gamepad or phone</h2>
+      <p class="sub">Everything works with a controller, including on Steam Deck, and the Android build runs in landscape. <span class="x">Graphics presets range from Potato to Ultra. A Steam release is planned.</span></p>
       <ul class="keys">
         <li><kbd>A</kbd> select</li>
         <li><kbd>B</kbd> back / close drawer</li>
@@ -202,7 +202,7 @@
         <li><kbd>Start</kbd> menu <kbd>View</kbd> game speed</li>
       </ul>
     </div>
-    <figure><img loading="lazy" src="assets/floor-closeup.webp" width="1600" height="900" alt="The floor of a hall seen from eye level, with racks in the distance"><figcaption>The hall floor at eye level. The in-game Codex has a page on every part.</figcaption></figure>
+    <figure><img loading="lazy" src="assets/floor-closeup.webp" width="1600" height="900" alt="The floor of a hall seen from eye level, with racks in the distance"><figcaption>Down on the hall floor. Every part has a breakdown in the in-game Codex.</figcaption></figure>
   </div>
 </section>
 
@@ -210,7 +210,7 @@
   <div class="wrap">
     <p class="kicker">Free · no account</p>
     <h2>Download</h2>
-    <p class="sub" id="ver">See the latest builds on <a href="https://github.com/blackmetaltech/gigawatt/releases/latest">GitHub</a>.</p>
+    <p class="sub" id="ver">Grab the latest release from <a href="https://github.com/blackmetaltech/gigawatt/releases/latest">GitHub</a>.</p>
     <div class="dlgrid" id="dlgrid">
       <a class="dl" data-os="linux" href="https://github.com/blackmetaltech/gigawatt/releases/latest"><b>Linux</b><span>x86_64 · tar.gz</span><span class="sz"></span></a>
       <a class="dl" data-os="windows" href="https://github.com/blackmetaltech/gigawatt/releases/latest"><b>Windows</b><span>x64 · zip</span><span class="sz"></span></a>
@@ -218,15 +218,15 @@
       <a class="dl" data-os="macos-x64" href="https://github.com/blackmetaltech/gigawatt/releases/latest"><b>macOS</b><span>Intel · zip</span><span class="sz"></span></a>
       <a class="dl" data-os="android" href="https://github.com/blackmetaltech/gigawatt/releases/download/v0.10.0/GIGAWATT-0.10.0-android-debug.apk"><b>Android (APK)</b><span>arm64 phones · apk</span><span class="sz"></span></a>
     </div>
-    <p class="note">If something broke or made no sense, <a href="https://github.com/blackmetaltech/gigawatt/issues">open an issue</a> or <a href="https://github.com/blackmetaltech/gigawatt/discussions">ask in discussions</a>.</p>
-    <p class="fine">Android: download the APK on your phone and allow installing from unknown sources when asked. The APK is signed with a debug key (Android 10 or newer, arm64). None of the builds are notarised or store-signed, so your OS will warn you the first time you open one. Each release lists SHA-256 checksums, and the desktop builds are made by GitHub Actions from the public source.</p>
+    <p class="note">Hit a bug or have a question? <a href="https://github.com/blackmetaltech/gigawatt/issues">Open an issue</a> or drop by <a href="https://github.com/blackmetaltech/gigawatt/discussions">GitHub Discussions</a>.</p>
+    <p class="fine">Android: download the APK on your phone and allow installing from unknown sources (Android 10+, arm64, debug-signed). Desktop builds aren't store-signed or notarized yet, so Windows/macOS will show a warning on first launch. Every release includes SHA-256 checksums and is built by GitHub Actions straight from the public repo.</p>
     <details class="nerd">
-      <summary>How it is built</summary>
+      <summary>Under the hood</summary>
       <div class="nerdgrid">
-        <div><h3>Godot 4 front-end</h3><p>Godot draws the hall and the interface and handles the controller. It talks to the rules engine over a JSON line protocol: a Node process on desktop, in-process on Android.</p></div>
-        <div><h3>Deterministic engine</h3><p>All the rules (power, cooling, networking, markets) are TypeScript. The same seed always gives the same game, and tests compare whole recorded campaigns against it.</p></div>
-        <div><h3>Scripted players</h3><p>Six scripted play styles run full 97-month campaigns in the test suite and check the game state for nonsense every month.</p></div>
-        <div><h3>An RL environment</h3><p>The engine has a step/reset interface and a Python wrapper, if you want to train an agent on it.</p></div>
+        <div><h3>Godot 4 front-end</h3><p>Godot renders the 3D hall, UI, and controller input, talking to the simulation over a JSON-lines protocol (Node sidecar on desktop, in-process on Android).</p></div>
+        <div><h3>Deterministic engine</h3><p>All power, cooling, networking, and market math lives in TypeScript. The same seed replays identically, and the test suite checks full campaigns against golden runs.</p></div>
+        <div><h3>Automated playtesters</h3><p>Six scripted bots play full 97-month campaigns in CI and assert the game state stays sane every month.</p></div>
+        <div><h3>RL environment</h3><p>The engine exposes a step/reset API with a Python wrapper if you want to train your own agent on it.</p></div>
       </div>
     </details>
   </div>
@@ -236,8 +236,8 @@
   <div class="wrap wikicta">
     <div>
       <p class="kicker">Player wiki</p>
-      <h2>There is a wiki</h2>
-      <p class="sub">It covers your first hour, power and cooling, racks, networking, contracts and money, and has a FAQ and a glossary.</p>
+      <h2>Guides &amp; reference</h2>
+      <p class="sub">First-hour walkthrough, power and cooling math, networking, contracts, financing, FAQ, and a full glossary.</p>
     </div>
     <div class="cta"><a class="btn go" href="wiki/">Open the wiki</a><a class="btn" href="https://github.com/blackmetaltech/gigawatt/discussions">Ask the community</a></div>
   </div>
