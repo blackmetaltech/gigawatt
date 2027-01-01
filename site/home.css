@@ -48,7 +48,7 @@ img,video{border-radius:var(--r)}
 .railctl .btn{min-width:48px;min-height:44px;padding:8px 14px;font-size:18px}
 .rail{display:flex;gap:16px;overflow-x:auto;padding:28px max(var(--gut),calc((100% - 1180px)/2 + var(--gut))) 16px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#3a414d transparent}
 .shot{flex:0 0 min(78vw,520px);width:auto;scroll-snap-align:start}
-.shot img,.shot video{width:100%;aspect-ratio:1600/856;object-fit:cover;display:block;border:1px solid var(--line);background:#07080a}
+.shot img,.shot video{width:100%;aspect-ratio:1600/900;object-fit:cover;display:block;border:1px solid var(--line);background:#07080a}
 .shot .cap{display:block;margin-top:8px}
 .shot .cap em{font-style:normal;color:var(--amber)}
 
