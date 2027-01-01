@@ -56,7 +56,7 @@
   const main = document.getElementById("dl-main"), note = document.getElementById("dl-note"), ver = document.getElementById("ver");
   const LABEL = { linux: "Linux", windows: "Windows", macos: "macOS", android: "Android" };
   let rel = null;
-  const find = k => rel && (rel.assets || []).find(a => a.name.toLowerCase().includes(k) && !a.name.endsWith(".txt"));
+  const find = k => rel && (rel.assets || []).find(a => a.name.toLowerCase().includes(k) && !a.name.endsWith(".txt") && !a.name.endsWith(".sha256"));
   const keyOf = os => ({ linux: "linux", windows: "windows", "macos-arm64": "macos-arm64", "macos-x64": "macos-x64", android: ".apk" })[os];
   // which cards are "yours": works without the GitHub API. On a Mac the chip is only known if the browser says so, otherwise both are offered.
   function mine() {

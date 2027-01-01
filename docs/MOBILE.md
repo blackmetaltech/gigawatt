@@ -20,7 +20,7 @@ Plan: (1) a Godot iOS plugin (Swift or C++ GDExtension) that embeds either JavaS
 - **Testing on devices.** Nothing has run on a real phone or tablet; the phone layout has only been checked in desktop windows at 2400x1080.
 - **Performance.** Mobile GPUs need the Potato or Low tier by default; the tier auto-detect has not been tuned for them.
 
-## Android build (v0.10.0 alpha 7)
+## Android build (v0.10.0)
 `scripts/build-android-native.sh` installs the Gradle template, fetches nodejs-mobile, builds the JNI shim (`godot/android/native/gwnode.cpp`) and copies the Java `NodeRunner` in; then `godot --headless --path godot --export-debug Android build/android/GIGAWATT-debug.apk` produces an APK (arm64-v8a; set `architectures/x86_64=true` for an emulator).
 - **Verified on a Pixel 9a (Android, Mali-G715, Vulkan Mobile):** the APK installs, Node starts in-process (`engine listening on 127.0.0.1:47820`), the game connects, and the Home screen renders in landscape (activity orientation `USER_LANDSCAPE`) at 2424x1080.
 - **Emulator:** the x86_64 emulator (SwiftShader graphics) crashes inside Godot's native library a few seconds after start; the phone does not, so treat that as an emulator problem.

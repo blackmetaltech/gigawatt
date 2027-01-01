@@ -6,7 +6,7 @@
 
 The front-end is a **Godot 4** game (Vulkan, forward+, a 1 unit = 1 m scale-model datacenter). Every rule — physics of power and cooling, fabric bisection, MFU, inference capacity, contracts, markets, incidents — runs in a deterministic TypeScript engine that Godot drives through a headless Node sidecar.
 
-> **Alpha 7 (0.10.0).** Playable from 2020 to the end on Linux, Windows, macOS and Android, with mouse, controller or touch, but rough in places. Saves may not carry over between alphas. Tell us what broke or confused you in [issues](https://github.com/blackmetaltech/gigawatt/issues) or [discussions](https://github.com/blackmetaltech/gigawatt/discussions). Known gaps are listed in the [changelog](CHANGELOG.md).
+> **0.10.0.** Playable from 2020 to the end on Linux, Windows, macOS and Android, with mouse, controller or touch. Tell us what broke or confused you in [issues](https://github.com/blackmetaltech/gigawatt/issues) or [discussions](https://github.com/blackmetaltech/gigawatt/discussions). Known gaps are listed in the [changelog](CHANGELOG.md).
 
 ![The hall](docs/screenshots/hall.png)
 
@@ -103,9 +103,9 @@ Grab the archive for your OS from [Releases](https://github.com/blackmetaltech/g
 | Linux (x86_64) | `GIGAWATT-<ver>-linux.tar.gz` | `GIGAWATT/gigawatt.sh` (needs a Vulkan GPU/driver) |
 | macOS, Apple Silicon | `GIGAWATT-<ver>-macos-arm64.zip` | `xattr -dr com.apple.quarantine GIGAWATT.app`, then open |
 | macOS, Intel | `GIGAWATT-<ver>-macos-x64.zip` | same as above |
-| Android (arm64, preview) | `GIGAWATT-<ver>-android.apk` | open the file on the phone and allow installs from your browser; plays in landscape |
+| Android (APK, arm64) | [`GIGAWATT-0.10.0-android-debug.apk`](https://github.com/blackmetaltech/gigawatt/releases/download/v0.10.0/GIGAWATT-0.10.0-android-debug.apk) | open the file on the phone and allow installing from unknown sources; the APK is signed with a debug key; plays in landscape |
 
-Builds are unsigned (the Android APK is signed with a personal key, not a store key), hence the OS warnings. Releases are built by `.github/workflows/release.yml` on every `v*` tag (`scripts/package.sh` assembles the Godot export, the sidecar and a Node runtime).
+Desktop builds are not notarised or store-signed, hence the OS warnings. Releases are built by `.github/workflows/release.yml` on every `v*` tag (`scripts/package.sh` assembles the Godot export, the sidecar and a Node runtime).
 
 ## Run from source
 
@@ -179,4 +179,4 @@ The catalogue spans NVIDIA/AMD/Intel accelerators, 20+ switch and NIC vendors, t
 
 ## Status
 
-Playable and balanced against scripted players (`docs/playtest/report.md`). Known gaps: part art, drag-and-drop in the Design Lab, layered adaptive music, and a human listening pass on the soundtrack (loudness and loop seams are measured, see `tools/audio/LISTENING.md`).
+Playable and balanced against scripted players (`docs/playtest/report.md`). Not in yet: part art, drag-and-drop in the Design Lab and layered adaptive music.
