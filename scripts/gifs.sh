@@ -3,7 +3,7 @@
 # Recorded at 2560x1440 (the UI scales to match) and downscaled with Lanczos, so thin lines and text stay crisp after compression. Needs a display and ffmpeg; about 10 minutes. Clips are scripted tours (GW_TOUR in godot/main.gd).
 root=${0:A:h:h}; cd $root/godot || exit 1
 T=$(mktemp -d); mkdir -p $root/docs/gifs
-export GW_NOKEYNOTE=1 GW_NOCOACH=1 GW_NOAUTOSAVE=1 GW_NODISPLAY=1 GW_NOTHROTTLE=1 VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}
+export BM_NOSPLASH=1 GW_NOKEYNOTE=1 GW_NOCOACH=1 GW_NOAUTOSAVE=1 GW_NODISPLAY=1 GW_NOTHROTTLE=1 VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}
 [ -e $VK_ICD_FILENAMES ] || unset VK_ICD_FILENAMES
 printf '[display]\nwindow/size/mode=0\nwindow/size/window_width_override=2560\nwindow/size/window_height_override=1440\n' > override.cfg
 rec() { # name, tour, extra env...

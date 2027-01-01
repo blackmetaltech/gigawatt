@@ -4,7 +4,7 @@
 # Writes docs/screenshots/*.png, site/wiki/img/*.webp and the six site/assets/*.webp used on the home page.
 root=${0:A:h:h}; cd $root/godot || exit 1
 T=$(mktemp -d)
-export GW_NOKEYNOTE=1 GW_NOCOACH=1 GW_NOAUTOSAVE=1 GW_NODISPLAY=1 GW_NOTHROTTLE=1 VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}
+export BM_NOSPLASH=1 GW_NOKEYNOTE=1 GW_NOCOACH=1 GW_NOAUTOSAVE=1 GW_NODISPLAY=1 GW_NOTHROTTLE=1 VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}
 [ -e $VK_ICD_FILENAMES ] || unset VK_ICD_FILENAMES
 printf '[display]\nwindow/size/mode=0\nwindow/size/window_width_override=3840\nwindow/size/window_height_override=2160\n' > override.cfg
 shot() { # name, env assignments...
